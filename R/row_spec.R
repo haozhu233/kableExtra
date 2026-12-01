@@ -208,7 +208,6 @@ row_spec_latex <- function(kable_input, row, bold, italic, monospace,
     table_info <- dup_fx_out[[2]]
   }
 
-  row_terminator <- "\\\\\\\\"
   row <- row + table_info$position_offset
   for (i in row) {
     target_row <- table_info$contents[i]
@@ -221,11 +220,33 @@ row_spec_latex <- function(kable_input, row, bold, italic, monospace,
                                    !is.null(table_info$repeat_header_latex)))
                   gsub else sub
     # The row contents are already regex-escaped.
-    row_regex <- paste0("(?m)^", target_row, row_terminator)
-    replacement <- if (length(new_row) == 1) {
-      paste0(new_row, row_terminator)
+    term_optional <- grepl("[^ \\t]", target_row, perl = TRUE)
+    row_regex <- paste0(
+      "(?m)^", target_row,
+      "(", latex_row_terminator_regexp, if (term_optional) "?" else "", ")",
+      "((?:[ \\t]*(?=", latex_trailing_rule_regexp, "))?)",
+      "(", latex_trailing_rules_regexp, "?)",
+      "[ \\t]*(?=\\r?$)"
+    )
+    if (length(new_row) == 1) {
+      replacement <- paste0(new_row, "\\1\\2\\3")
     } else {
-      paste(new_row, collapse = "")
+      matched_row <- regmatches(out, regexpr(row_regex, out, perl = TRUE))
+      has_term <- length(matched_row) > 0L && grepl(
+        paste0("^", target_row, latex_row_terminator_regexp,
+               "(?:[ \\t]*", latex_trailing_rule_regexp, ")*[ \\t]*$"),
+        matched_row,
+        perl = TRUE
+      )
+      has_rule <- length(matched_row) > 0L && grepl(
+        paste0("^", target_row, "(?:", latex_row_terminator_regexp,
+               ")?[ \\t]*", latex_trailing_rules_regexp, "[ \\t]*$"),
+        matched_row,
+        perl = TRUE
+      )
+      term_rep <- if (has_term) "\\1" else "\\\\\\\\"
+      rule_rep <- if (has_rule) "\n\\3" else ""
+      replacement <- paste0(new_row[1], term_rep, new_row[2], rule_rep)
     }
     out <- temp_sub(row_regex, replacement, out, perl = TRUE)
     table_info$contents[i] <- new_row[1]
@@ -330,7 +351,7 @@ latex_new_row_builder <- function(target_row, table_info,
   if (!hline_after & is.null(extra_latex_after)) {
     return(new_row)
   } else {
-    latex_after <- "\\\\\\\\"
+    latex_after <- ""
     if (hline_after) {
       if (table_info$booktabs) {
         latex_after <- paste0(latex_after, "\n\\\\midrule")
