@@ -161,7 +161,7 @@ get_xml_text <- function(xml_node) {
   return(trimws(xml2::xml_text(xml_node)))
 }
 
-read_table_data_from_xml <- function(kable_xml) {
+read_table_data_from_xml <- function(kable_xml, include_row_names = FALSE) {
   thead <- xml_tpart(kable_xml, "thead")
   tbody <- xml_tpart(kable_xml, "tbody")
 
@@ -174,7 +174,7 @@ read_table_data_from_xml <- function(kable_xml) {
     col_headers_xml <- xml2::xml_children(xml2::xml_child(thead, n_header_rows))
     col_headers <- unlist(lapply(col_headers_xml, get_xml_text))
     n_cols <- length(col_headers)
-    first_column_as_row_names <- (col_headers[1] == '')
+    first_column_as_row_names <- !include_row_names && col_headers[1] == ''
   } else {
     first_column_as_row_names <- FALSE
     col_headers <- NULL

@@ -4,6 +4,8 @@ kableExtra 1.4.1.3
 
 Bug Fixes:
 
+* `collapse_rows()` now uses the displayed column positions when an HTML
+table has blank header cells (#832).
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
