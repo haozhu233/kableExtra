@@ -11,6 +11,7 @@ decimal separator was a comma (#925).
 * `row_spec()` sometimes falsely recognized row terminators (#924).
 
 
+
 kableExtra 1.4.1
 --------------------------------------------------------------------------------
 
