@@ -264,8 +264,13 @@ fix_duplicated_rows_latex <- function(kable_input, table_info) {
     new_row <- str_replace(
       dup_row, "(?<=\\s)([\\S]+[\\s]*)$",
       paste0("\\\\\\\\vphantom\\\\{", empty_times, "\\\\} \\1"))
+    suffix_regexp <- if (grepl("[^ \\t]", dup_row, perl = TRUE)) {
+      latex_row_suffix_regexp
+    } else {
+      latex_row_terminator_suffix_regexp
+    }
     kable_input <- sub(
-      paste0(dup_row, "(?=\\s*\\\\\\\\\\*?(\\[.*\\])?)"),
+      paste0("(?m)^", dup_row, "(?=", suffix_regexp, ")"),
       new_row,
       kable_input,
       perl = TRUE)
@@ -412,6 +417,125 @@ md_table_parser <- function(md_table) {
 toprule_regexp <- "(\\\\toprule(\\[[^]]*])?)"
 midrule_regexp <- "(\\\\midrule(\\[[^]]*])?)"
 bottomrule_regexp <- "(\\\\bottomrule(\\[[^]]*])?)"
+
+latex_row_terminator_regexp <- paste0(
+  "(?:",
+  "(?:\\\\\\\\|\\\\tabularnewline(?![A-Za-z]))",
+  "(?:[ \\t]*\\*)?",
+  "(?:[ \\t]*\\[[^\\]]*\\])?",
+  ")"
+)
+
+latex_trailing_rule_regexp <- paste0(
+  "(?:",
+  "\\\\(?:hline|morecmidrules|firsthline|lasthline)(?![A-Za-z])|",
+  "\\\\(?:toprule|midrule|bottomrule|addlinespace|hdashline)(?![A-Za-z])",
+  "(?:[ \\t]*\\[[^\\]]*\\])?|",
+  "\\\\(?:cline|cdashline|hhline|Xhline)(?![A-Za-z])[ \\t]*\\{[^}]*\\}",
+  "(?:[ \\t]*\\[[^\\]]*\\])?|",
+  "\\\\Xcline(?![A-Za-z])(?:[ \\t]*\\{[^}]*\\}){2}|",
+  "\\\\cmidrule(?![A-Za-z])(?:[ \\t]*\\[[^\\]]*\\])?",
+  "(?:[ \\t]*\\([^)]*\\))?(?:[ \\t]*\\[[^\\]]*\\])?[ \\t]*\\{[^}]*\\}|",
+  "\\\\specialrule(?![A-Za-z])(?:[ \\t]*\\{[^}]*\\}){3}",
+  ")"
+)
+
+latex_trailing_rules_regexp <- paste0(
+  "(?:",
+  latex_trailing_rule_regexp,
+  "(?:[ \\t]*", latex_trailing_rule_regexp, ")*",
+  ")"
+)
+
+latex_row_terminator_suffix_regexp <- paste0(
+  "(?:",
+  latex_row_terminator_regexp,
+  "(?:[ \\t]*", latex_trailing_rule_regexp, ")*",
+  "[ \\t]*(?=\\r?$)",
+  ")"
+)
+
+latex_row_suffix_regexp <- paste0(
+  "(?:",
+  "(?:", latex_row_terminator_regexp, ")?",
+  "(?:[ \\t]*", latex_trailing_rule_regexp, ")*",
+  "[ \\t]*(?=\\r?$)",
+  ")"
+)
+
+latex_non_row_line_regexp <- paste0(
+  "^[ \\t]*(?:",
+  "$|",
+  "%|",
+  latex_trailing_rules_regexp, "[ \\t]*$|",
+  "\\\\(?:begin|end)(?![A-Za-z])[ \\t]*\\{[^}]*\\}|",
+  "\\\\(?:endfirsthead|endhead|endfoot|endlastfoot|insertTableNotes|pagebreak|nopagebreak|noalign)(?![A-Za-z])|",
+  "\\\\rowcolor(?![A-Za-z])(?:[ \\t]*\\[[^\\]]*\\])?[ \\t]*\\{[^}]*\\}[ \\t]*$|",
+  "\\\\(?:caption|label)(?![A-Za-z])",
+  ")"
+)
+
+extract_latex_rows <- function(kable_input, tabular) {
+  lines <- strsplit(kable_input, "\r?\n", perl = TRUE)[[1]]
+  env_name <- tabular
+  begin_idx <- grep(paste0("\\\\begin\\{", env_name, "\\}"), lines)[1]
+  if (is.na(begin_idx)) {
+    fallback_regexp <- "\\\\begin\\{(tabular\\*?|tabularx|xltabular|longtable|tabu|longtabu)\\}"
+    fallback_idx <- grep(fallback_regexp, lines)[1]
+    if (!is.na(fallback_idx)) {
+      begin_idx <- fallback_idx
+      env_name <- sub(paste0("^.*", fallback_regexp, ".*$"), "\\1", lines[begin_idx])
+    }
+  }
+  env_escaped <- gsub("\\*", "\\\\*", env_name)
+  end_idx <- grep(paste0("\\\\end\\{", env_escaped, "\\}"), lines)
+  if (!is.na(begin_idx) && length(end_idx) > 0L) {
+    end_idx <- end_idx[end_idx > begin_idx][1]
+  } else {
+    end_idx <- NA_integer_
+  }
+  has_bounds <- !is.na(begin_idx) && !is.na(end_idx) && end_idx > begin_idx + 1L
+  candidate_lines <- if (has_bounds) {
+    lines[seq.int(begin_idx + 1L, end_idx - 1L)]
+  } else {
+    lines
+  }
+
+  term_row_regexp <- paste0(
+    "^(.*)", latex_row_terminator_regexp,
+    "(?:[ \\t]*", latex_trailing_rule_regexp, ")*[ \\t]*$"
+  )
+  matched <- grepl(term_row_regexp, candidate_lines, perl = TRUE)
+  contents <- if (any(matched)) {
+    sub(term_row_regexp, "\\1", candidate_lines[matched], perl = TRUE)
+  } else {
+    character(0)
+  }
+
+  # Include a final body row that omits its row terminator.
+  if (has_bounds) {
+    for (k in rev(seq_along(candidate_lines))) {
+      line <- candidate_lines[k]
+      if (grepl(latex_non_row_line_regexp, line, perl = TRUE)) {
+        next
+      }
+      if (!matched[k]) {
+        final_row <- sub(
+          paste0("(?:(?<=[^ \\t&])[ \\t]+)?", latex_trailing_rules_regexp,
+                 "[ \\t]*$"),
+          "",
+          line,
+          perl = TRUE
+        )
+        if (nzchar(final_row)) {
+          contents <- c(contents, final_row)
+        }
+      }
+      break
+    }
+  }
+  contents
+}
 
 finalize_latex <- function(out, kable_attrs, table_info) {
   kable_attrs$format <- "latex"

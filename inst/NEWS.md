@@ -1,5 +1,4 @@
-
-kableExtra 1.4.1.3
+kableExtra 1.4.1.4
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -9,6 +8,8 @@ together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
 * `column_spec()` produced invalid LaTeX when the default
 decimal separator was a comma (#925).
+* `row_spec()` sometimes falsely recognized row terminators (#924).
+
 
 
 kableExtra 1.4.1
