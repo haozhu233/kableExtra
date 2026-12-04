@@ -476,7 +476,7 @@ latex_non_row_line_regexp <- paste0(
 )
 
 extract_latex_rows <- function(kable_input, tabular) {
-  lines <- strsplit(kable_input, "\r?\n", perl = TRUE)[[1]]
+  lines <- strsplit(kable_input, "\n", fixed = TRUE)[[1]]
   env_name <- tabular
   begin_idx <- grep(paste0("\\\\begin\\{", env_name, "\\}"), lines)[1]
   if (is.na(begin_idx)) {
@@ -501,37 +501,46 @@ extract_latex_rows <- function(kable_input, tabular) {
     lines
   }
 
+  row_lines <- sub("\r$", "", candidate_lines)
   term_row_regexp <- paste0(
     "^(.*)", latex_row_terminator_regexp,
     "(?:[ \\t]*", latex_trailing_rule_regexp, ")*[ \\t]*$"
   )
-  matched <- grepl(term_row_regexp, candidate_lines, perl = TRUE)
-  contents <- if (any(matched)) {
-    sub(term_row_regexp, "\\1", candidate_lines[matched], perl = TRUE)
-  } else {
-    character(0)
+  matched <- grepl(term_row_regexp, row_lines, perl = TRUE)
+  row_ends <- which(matched)
+  contents <- sub(term_row_regexp, "\\1", row_lines[row_ends], perl = TRUE)
+  if (!has_bounds) {
+    return(contents)
   }
 
+  non_row <- !matched & grepl(latex_non_row_line_regexp, row_lines, perl = TRUE)
+  blank <- grepl("^[ \\t]*$", row_lines)
+  boundaries <- c(0L, which(matched | (non_row & !blank)))
+
   # Include a final body row that omits its row terminator.
-  if (has_bounds) {
-    for (k in rev(seq_along(candidate_lines))) {
-      line <- candidate_lines[k]
-      if (grepl(latex_non_row_line_regexp, line, perl = TRUE)) {
-        next
-      }
-      if (!matched[k]) {
-        final_row <- sub(
-          paste0("(?:(?<=[^ \\t&])[ \\t]+)?", latex_trailing_rules_regexp,
-                 "[ \\t]*$"),
-          "",
-          line,
-          perl = TRUE
-        )
-        if (nzchar(final_row)) {
-          contents <- c(contents, final_row)
-        }
-      }
-      break
+  last_row <- max(which(!non_row), 0L)
+  if (last_row > 0L && !matched[last_row]) {
+    final_row <- sub(
+      paste0("(?:(?<=[^ \\t&])[ \\t]+)?", latex_trailing_rules_regexp,
+             "[ \\t]*$"),
+      "",
+      row_lines[last_row],
+      perl = TRUE
+    )
+    if (nzchar(final_row)) {
+      contents <- c(contents, final_row)
+      row_ends <- c(row_ends, last_row)
+    }
+  }
+
+  # Keep continuation lines, including their original line endings.
+  row_starts <- boundaries[findInterval(row_ends - 1L, boundaries)] + 1L
+  for (i in which(row_starts < row_ends)) {
+    prefix <- seq.int(row_starts[i], row_ends[i] - 1L)
+    first <- match(FALSE, blank[prefix])
+    if (!is.na(first)) {
+      prefix <- seq.int(prefix[first], row_ends[i] - 1L)
+      contents[i] <- paste(c(candidate_lines[prefix], contents[i]), collapse = "\n")
     }
   }
   contents
