@@ -160,4 +160,15 @@ expect_s3_class(tab, "kableExtra")
 #     column_spec(1, width = "40em", include_thead = FALSE)
 # expect_s3_class(tab, "kableExtra")
 
+test_that("styling leaves combined Markdown tables intact (#882)", {
+  tables <- list(data.frame(a = 1:2), data.frame(b = 1:3))
+  markdown <- knitr::kable(tables, format = "pipe")
 
+  expect_warning(styled <- kable_styling(markdown), "Please specify format")
+  expect_identical(styled, markdown)
+
+  single_table <- knitr::kable(tables[[1]], format = "pipe")
+  old_options <- options(knitr.table.format = "html")
+  on.exit(options(old_options), add = TRUE)
+  expect_identical(attr(kable_styling(single_table), "format"), "html")
+})
