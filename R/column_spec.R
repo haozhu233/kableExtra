@@ -130,6 +130,17 @@ column_spec_html <- function(kable_input, column, width,
   if (is.null(kable_tbody))
     return(kable_input)
 
+  if (inherits(popover, "ke_popover")) {
+    # Keep the attributes of each specification when recycling across rows.
+    popover_options <- lapply(attr(popover, "list"), function(value) {
+      rep_len(if (is.null(value)) "" else value, length(popover))
+    })
+    popover <- lapply(seq_along(popover), function(i) {
+      structure(popover[[i]], class = "ke_popover",
+                list = lapply(popover_options, `[[`, i))
+    })
+  }
+
   group_header_rows <- attr(kable_input, "group_header_rows")
   all_contents_rows <- seq(1, length(xml_children(kable_tbody)))
 
@@ -179,7 +190,7 @@ column_spec_html <- function(kable_input, column, width,
           color[1], background[1], border_left, border_right,
           border_l_css, border_r_css,
           extra_css,
-          link[1], new_tab[1], tooltip[1], popover[1], image[1]
+          link[1], new_tab[1], tooltip[1], popover[[1]], image[1]
         )
       }
     }
@@ -210,7 +221,7 @@ column_spec_html <- function(kable_input, column, width,
         color[io], background[io], border_left, border_right,
         border_l_css, border_r_css,
         extra_css,
-        link[io], new_tab[io], tooltip[io], popover[io], image[io]
+        link[io], new_tab[io], tooltip[io], popover[[io]], image[io]
       )
     }
   }

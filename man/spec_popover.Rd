@@ -8,7 +8,8 @@ spec_popover(
   content = NULL,
   title = NULL,
   trigger = "hover",
-  position = "right"
+  position = "right",
+  delay = NULL
 )
 }
 \arguments{
@@ -21,7 +22,17 @@ Possible values include \code{hover} (default), \code{click}, \code{focus} and \
 
 \item{position}{How the tooltip should be positioned. Possible values are
 \code{right}(default), \code{top}, \code{bottom}, \code{left} & \code{auto}.}
+
+\item{delay}{Delay in milliseconds. A single non-negative number applies to
+both showing and hiding. Use a named list with \code{show} or \code{hide} entries
+to set the delays independently. The default, \code{NULL}, uses Bootstrap's
+default delay.}
 }
 \description{
 Setup bootstrap popover
+}
+\examples{
+spec_popover("More information", delay = 350)
+popover <- spec_popover("More information", delay = list(show = 250, hide = 500))
+cell_spec("Hover here", format = "html", popover = popover)
 }
