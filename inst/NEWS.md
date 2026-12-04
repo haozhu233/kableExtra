@@ -8,6 +8,8 @@ together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
 * `column_spec()` produced invalid LaTeX when the default
 decimal separator was a comma (#925).
+* `pack_rows()` now accepts named HTML entities such as `&alpha;` in
+unescaped HTML group labels (#814).
 * `row_spec()` sometimes falsely recognized row terminators (#924).
 
 
