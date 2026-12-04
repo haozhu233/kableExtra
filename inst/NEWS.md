@@ -1,5 +1,4 @@
-
-kableExtra 1.4.1.3
+kableExtra 1.4.1.4
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -11,6 +10,8 @@ together properly (#921).
 decimal separator was a comma (#925).
 * `pack_rows()` now accepts named HTML entities such as `&alpha;` in
 unescaped HTML group labels (#814).
+* `row_spec()` sometimes falsely recognized row terminators (#924).
+
 
 
 kableExtra 1.4.1
