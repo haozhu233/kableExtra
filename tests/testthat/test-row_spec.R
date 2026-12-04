@@ -250,6 +250,52 @@ test_that("LaTeX: handle trailing horizontal rules after row terminators", {
     )
 })
 
+test_that("LaTeX: stripe whole rows containing literal newlines", {
+    data <- data.frame(id = 1:3, value = rep("first\nlast", 3))
+    for (long in c(FALSE, TRUE)) {
+        table <- kbl(
+            data, format = "latex", booktabs = TRUE, linesep = "",
+            longtable = long, caption = "Multiline rows"
+        )
+        styled <- kable_styling(table, latex_options = "striped") |>
+            column_spec(1, width = "1cm") |>
+            column_spec(2, width = "3cm")
+
+        expect_match(styled, "\\caption{Multiline rows}", fixed = TRUE)
+        expect_match(
+            styled, "\\cellcolor{gray!10}{1} & \\cellcolor{gray!10}{first\nlast}",
+            fixed = TRUE
+        )
+        expect_match(styled, "\n2 & first\nlast", fixed = TRUE)
+        expect_match(
+            styled, "\\cellcolor{gray!10}{3} & \\cellcolor{gray!10}{first\nlast}",
+            fixed = TRUE
+        )
+    }
+})
+
+test_that("LaTeX: keep all lines of an unterminated final row", {
+    tex <- paste(
+        "\\begin{tabular}{ll}",
+        "\\toprule",
+        "x & y\\\\",
+        "\\midrule",
+        "a & one\\\\",
+        "b & first",
+        "",
+        "last\\bottomrule",
+        "\\end{tabular}",
+        sep = "\r\n"
+    )
+    table <- structure(tex, format = "latex", class = "knitr_kable")
+
+    output <- row_spec(table, 2, bold = TRUE)
+    expect_match(
+        output, "\r\n\\textbf{b} & \\textbf{first\r\n\r\nlast}\\bottomrule\r\n",
+        fixed = TRUE
+    )
+})
+
 test_that("LaTeX: handle missing final row terminator", {
     tex <- paste(
         "\\begin{tabular}{ll}",
