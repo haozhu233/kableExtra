@@ -1,4 +1,4 @@
-kableExtra 1.4.1.5
+kableExtra 1.4.1.6
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -11,6 +11,9 @@ decimal separator was a comma (#925).
 * `row_spec()` sometimes falsely recognized row terminators (#924).
 * `text_spec()` did not handle `escape` properly.  It has 
 been changed to be a simple duplicate of `cell_spec()` (#935).
+* `column_spec()` did not handle ampersands in HTML queries
+properly (#934).
+
 
 
 
