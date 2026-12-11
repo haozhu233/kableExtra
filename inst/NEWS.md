@@ -20,6 +20,8 @@ been changed to be a simple duplicate of `cell_spec()` (#935).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
 * `footnote()` did not handle multiple notes properly (#939).
+* `add_header_above()` adds grouped headers to continuation pages when
+  called after `kable_styling(latex_options = "repeat_header")` (#868).
 
 New Features:
 
