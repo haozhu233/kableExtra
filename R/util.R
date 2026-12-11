@@ -366,6 +366,9 @@ separator_indices <- function(line) {
 }
 
 md_table_parser <- function(md_table) {
+  # knitr::kables() combines tables into a single Markdown string (#882).
+  if (length(md_table) < 2L) return(md_table)
+
   # It seems that if there is a caption, the second row is definitely an empty
   # string
   # https://github.com/yihui/knitr/blob/a51a7a07c4df6d05d02778027e84ce00a10b9b14/R/table.R#L489
