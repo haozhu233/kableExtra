@@ -26,6 +26,48 @@ test_that("Issue #861:  pack_rows with tabularx", {
 }
 )
 
+test_that("Issue #849: kbl uses tab.cap when caption is omitted", {
+  knit_table <- function(code, tab_cap = "'Chunk caption'") {
+    knitr::knit(
+      text = c(
+        paste0("```{r table-cap, echo = FALSE, results = 'asis', tab.cap = ", tab_cap, "}"),
+        code,
+        "```"
+      ),
+      envir = new.env(),
+      quiet = TRUE
+    )
+  }
+
+  html <- knit_table("kableExtra::kbl(data.frame(x = 1), format = 'html')")
+  expect_match(html, "<caption>Chunk caption</caption>", fixed = TRUE)
+
+  latex <- knit_table("kableExtra::kbl(data.frame(x = 1), format = 'latex')")
+  expect_match(latex, "\\caption{\\label{tab:table-cap}Chunk caption}", fixed = TRUE)
+
+  grouped <- knit_table(
+    "kableExtra::kbl(list(data.frame(x = 1), data.frame(y = 2)), format = 'latex')"
+  )
+  floats <- regmatches(grouped, gregexpr("\\begin{table}", grouped, fixed = TRUE))
+  expect_length(floats[[1]], 1L)
+  expect_match(grouped, "\\caption{\\label{tab:table-cap}Chunk caption}", fixed = TRUE)
+
+  no_caption <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'latex')", tab_cap = "NA"
+  )
+  expect_false(any(grepl("\\begin{table}", no_caption, fixed = TRUE)))
+
+  explicit <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'html', caption = 'Explicit')"
+  )
+  expect_match(explicit, "<caption>Explicit</caption>", fixed = TRUE)
+
+  suppressed <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'html', caption = NULL)"
+  )
+  expect_false(any(grepl("<caption>", suppressed, fixed = TRUE)))
+})
+
 test_that("Issue #836:  latex allowed in add_header_above", {
   expect_snapshot(
     kbl(mtcars[1:2, 1:2], col.names=NULL,

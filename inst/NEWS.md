@@ -13,6 +13,7 @@ decimal separator was a comma (#925).
 been changed to be a simple duplicate of `cell_spec()` (#935).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
 
 
 
