@@ -194,10 +194,11 @@ xml_cell_style <- function(x, bold, italic, monospace,
   return(x)
 }
 
-row_spec_latex <- function(kable_input, row, bold, italic, monospace,
-                           underline, strikeout,
-                           color, background, align, font_size, angle,
-                           hline_after, extra_latex_after) {
+row_spec_latex <- function(kable_input, row, bold = FALSE, italic = FALSE,
+                           monospace = FALSE, underline = FALSE, strikeout = FALSE,
+                           color = NULL, background = NULL, align = NULL,
+                           font_size = NULL, angle = NULL, hline_after = FALSE,
+                           extra_latex_after = NULL, preserve_background = FALSE) {
   kable_attrs <- attributes(kable_input)
   table_info <- magic_mirror(kable_input)
   out <- solve_enc(kable_input)
@@ -215,7 +216,8 @@ row_spec_latex <- function(kable_input, row, bold, italic, monospace,
                                      bold, italic, monospace,
                                      underline, strikeout,
                                      color, background, align, font_size, angle,
-                                     hline_after, extra_latex_after)
+                                     hline_after, extra_latex_after,
+                                     preserve_background)
     temp_sub <- if (i == 1 && (table_info$tabular == "longtable" ||
                                    !is.null(table_info$repeat_header_latex)))
                   gsub else sub
@@ -261,7 +263,8 @@ latex_new_row_builder <- function(target_row, table_info,
                                   bold, italic, monospace,
                                   underline, strikeout,
                                   color, background, align, font_size, angle,
-                                  hline_after, extra_latex_after) {
+                                  hline_after, extra_latex_after,
+                                  preserve_background) {
   new_row <- latex_row_cells(target_row)
   if (bold) {
     new_row <- lapply(new_row, function(x) {
@@ -307,9 +310,16 @@ latex_new_row_builder <- function(target_row, table_info,
               "consider using the default environment instead. Note that ",
               "the tabu LaTeX package is no longer maintained.")
     }
+    fill <- paste0("\\\\cellcolor", latex_color(background))
     new_row <- lapply(new_row, function(x) {
+      if (preserve_background) {
+        # Row cells store backslashes escaped for regex replacement.
+        uncolored <- !grepl("\\\\\\\\cellcolor\\b", x, perl = TRUE)
+        x[uncolored] <- sprintf("%s\\{%s\\}", fill, x[uncolored])
+        return(x)
+      }
       x <- clear_color_latex(x, background = TRUE)
-      paste0("\\\\cellcolor", latex_color(background), "\\{", x, "\\}")
+      paste0(fill, "\\{", x, "\\}")
     })
   }
   if (!is.null(font_size)) {
