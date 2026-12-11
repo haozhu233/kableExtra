@@ -3,6 +3,7 @@ kableExtra 1.4.1.6
 
 Bug Fixes:
 
+* LaTeX row striping preserves explicit cell backgrounds (#738).
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
