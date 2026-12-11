@@ -160,4 +160,35 @@ expect_s3_class(tab, "kableExtra")
 #     column_spec(1, width = "40em", include_thead = FALSE)
 # expect_s3_class(tab, "kableExtra")
 
+test_that("Issue #637: repeated threeparttable footnotes share their environment", {
+  cases <- list(
+    list(longtable = FALSE, every_page = FALSE, notes = "tablenotes"),
+    list(longtable = TRUE, every_page = FALSE, notes = "TableNotes"),
+    list(longtable = TRUE, every_page = TRUE, notes = "TableNotes")
+  )
+  for (case in cases) {
+    table <- kbl(
+      data.frame(x = 1:2), "latex", booktabs = TRUE,
+      longtable = case$longtable
+    )
+    first <- footnote(
+      table, general = "First note", general_title = "",
+      threeparttable = TRUE, show_every_page = case$every_page
+    )
+    second <- footnote(
+      first, general = "Second note, 50% & enough", general_title = "",
+      threeparttable = TRUE, show_every_page = case$every_page
+    )
 
+    closing <- paste0("\\end{", case$notes, "}")
+    first_note <- paste0("\\item First note\n", closing)
+    expect_match(as.character(first), first_note, fixed = TRUE)
+    expected <- sub(
+      first_note,
+      paste0("\\item First note\n\\item Second note, 50\\% \\& enough\n", closing),
+      as.character(first), fixed = TRUE
+    )
+    expect_identical(as.character(second), expected)
+    expect_identical(attr(second, "kable_meta"), attr(first, "kable_meta"))
+  }
+})
