@@ -279,7 +279,19 @@ footnote_latex <- function(kable_input, footnote_table, footnote_as_chunk,
   footnote_text <- latex_tfoot_maker(footnote_table, footnote_as_chunk,
                                      table_info$ncol, threeparttable)
   if (threeparttable) {
-    if (table_info$tabular %in% c("longtable", "longtabu", "xltabular") ) {
+    longtable <- table_info$tabular %in% c("longtable", "longtabu", "xltabular")
+    notes_end <- if (longtable) {
+      paste0("\\end{TableNotes}\n\\begin{", table_info$tabular, "}")
+    } else {
+      "\\end{tablenotes}\n\\end{threeparttable}"
+    }
+    if (grepl(notes_end, out, fixed = TRUE)) {
+      # Restore LaTeX backslashes before replacing a fixed string.
+      notes <- gsub("\\\\", "\\", footnote_text, fixed = TRUE)
+      out <- sub(notes_end, paste0(notes, "\n", notes_end), out, fixed = TRUE)
+      return(finalize_latex(out, kable_attrs, table_info))
+    }
+    if (longtable) {
       out <- sub(paste0("\\\\begin\\{", table_info$tabular, "\\}"),
                  paste0("\\\\begin{ThreePartTable}\n\\\\begin{TableNotes}",
                         ifelse(footnote_as_chunk, "[para]", ""),
