@@ -54,6 +54,10 @@
 #' pre-doubled, or `FALSE` if it is raw LaTeX with unpaired backslashes such
 #' as a `\\\\` line break.
 #'
+#' @param latex_keep_linesep If `TRUE`, retain existing `\addlinespace`
+#' commands between rows in LaTeX output, such as those set by
+#' `kbl(linesep = "\\addlinespace")`.
+#'
 #' @details
 #' In HTML output, it is an error to insert a break
 #' between groups that would fall within collapsed rows
@@ -89,7 +93,8 @@ group_rows <- function(kable_input, group_label = NULL,
                        indent = TRUE,
                        monospace = FALSE, underline = FALSE, strikeout = FALSE,
                        color = NULL, background = NULL,
-                       latex_prescaped = "auto") {
+                       latex_prescaped = "auto",
+                       latex_keep_linesep = FALSE) {
 
   kable_format <- attr(kable_input, "format")
   if (kable_format %in% c("pipe", "markdown")) {
@@ -117,7 +122,8 @@ group_rows <- function(kable_input, group_label = NULL,
                               bold, italic, hline_before, hline_after,
                               extra_latex_after, indent, latex_wrap_text,
                               monospace, underline, strikeout,
-                              color, background, latex_prescaped))
+                              color, background, latex_prescaped,
+                              latex_keep_linesep))
     }
   } else {
     index <- group_row_index_translator(index)
@@ -141,7 +147,8 @@ group_rows <- function(kable_input, group_label = NULL,
                                bold, italic, hline_before, hline_after,
                                extra_latex_after, indent, latex_wrap_text,
                                monospace, underline, strikeout,
-                               color, background, latex_prescaped)
+                               color, background, latex_prescaped,
+                               latex_keep_linesep)
       }
     }
     return(out)
@@ -268,7 +275,8 @@ group_rows_latex <- function(kable_input, group_label, start_row, end_row,
                              extra_latex_after = NULL, indent, latex_wrap_text = F,
                              monospace = F, underline = F, strikeout = F,
                              color = NULL, background = NULL,
-                             latex_prescaped = "auto") {
+                             latex_prescaped = "auto",
+                             latex_keep_linesep = FALSE) {
   kable_attrs <- attributes(kable_input)
   table_info <- magic_mirror(kable_input)
   out <- solve_enc(kable_input)
@@ -354,7 +362,9 @@ group_rows_latex <- function(kable_input, group_label, start_row, end_row,
                out)
   }
 
-  out <- gsub("\\\\addlinespace\n", "", out)
+  if (!latex_keep_linesep) {
+    out <- gsub("\\\\addlinespace\n", "", out)
+  }
 
   table_info$group_rows_used <- TRUE
 
