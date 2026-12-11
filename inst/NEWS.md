@@ -3,6 +3,9 @@ kableExtra 1.4.1.6
 
 Bug Fixes:
 
+* `add_header_above()` adds grouped headers to continuation pages when
+  called after `kable_styling(latex_options = "repeat_header")` (#868).
+
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
