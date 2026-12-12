@@ -347,13 +347,13 @@ group_rows_latex <- function(kable_input, group_label, start_row, end_row,
   new_rowtext <- paste0(pre_rowtext, rowtext)
   if (start_row + 1 == table_info$nrow &
       !is.null(table_info$repeat_header_latex) & table_info$booktabs) {
-    out <- sub(paste0(rowtext, "\\\\\\\\\\*\n"),
+    out <- sub(paste0("(?m)^", rowtext, "\\\\\\\\\\*\n"),
                paste0(new_rowtext, "\\\\\\\\\\*\n"),
-               out)
+               out, perl = TRUE)
   } else {
-    out <- sub(paste0(rowtext, "\\\\\\\\\n"),
+    out <- sub(paste0("(?m)^", rowtext, "\\\\\\\\\n"),
                paste0(new_rowtext, "\\\\\\\\\n"),
-               out)
+               out, perl = TRUE)
   }
 
   out <- gsub("\\\\addlinespace\n", "", out)
