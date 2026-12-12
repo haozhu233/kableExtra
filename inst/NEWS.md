@@ -3,6 +3,8 @@ kableExtra 1.4.1.8
 
 Bug Fixes:
 
+* HTML footnotes span the table and stay left-aligned after
+  `pack_rows()`, including in Quarto output (#880).
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
