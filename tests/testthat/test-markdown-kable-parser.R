@@ -16,5 +16,5 @@ test_that("Markdown table conversion escapes every LaTeX backslash", {
     nrow = 2
   )
 
-  expect_identical(sim_double_escape(cells), expected)
+  expect_identical(sim_all_double_escape(cells), expected)
 })

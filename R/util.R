@@ -311,11 +311,13 @@ clear_color_latex <- function(x, background = F) {
   return(ifelse(nchar(x) != origin_len, stringr::str_remove(x, "\\\\\\}$"), x))
 }
 
+sim_double_escape <- function(x) {
+  return(sub("\\\\", "\\\\\\\\", x))
+}
+
 sim_all_double_escape <- function(x) {
   return(gsub("\\\\", "\\\\\\\\", x))
 }
-
-sim_double_escape <- sim_all_double_escape
 
 # Normalizes LaTeX header/label text so that backslashes survive the downstream
 # str_replace insertion (which halves any `\\` in the replacement string).
