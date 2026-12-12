@@ -301,15 +301,7 @@ htmlTable_styling <- function(kable_input,
 
   fixed_thead <- get_fixed_thead(fixed_thead)
   if (fixed_thead$enabled) {
-    all_header_cells <- xml2::xml_find_all(kable_xml, "//thead//th")
-    if (is.null(fixed_thead$background))  fixed_thead$background <- "#FFFFFF"
-    for (i in seq(length(all_header_cells))) {
-      xml_attr(all_header_cells[i], "style") <- paste0(
-        xml_attr(all_header_cells[i], "style"),
-        "position: sticky; top:0; background-color: ",
-        fixed_thead$background, ";"
-      )
-    }
+    set_fixed_thead(kable_xml, fixed_thead$background)
   }
 
   out <- as_kable_xml(body_node)

@@ -3,6 +3,8 @@ kableExtra 1.4.1.8
 
 Bug Fixes:
 
+* HTML sticky table headers now retain rows added by `add_header_above()` (#665).
+
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
