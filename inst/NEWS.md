@@ -8,9 +8,15 @@ together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
 * `column_spec()` produced invalid LaTeX when the default
 decimal separator was a comma (#925).
+* `pack_rows()` now accepts named HTML entities such as `&alpha;` in
+unescaped HTML group labels (#814).
 * `row_spec()` sometimes falsely recognized row terminators (#924).
 * The experimental function `kableExtra:::md_table_to_kable()`
 did not escape all backslashes (#931).
+* `text_spec()` did not handle `escape` properly.  It has 
+been changed to be a simple duplicate of `cell_spec()` (#935).
+* `column_spec()` did not handle ampersands in HTML queries
+properly (#934).
 
 
 
