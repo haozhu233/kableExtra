@@ -20,7 +20,8 @@
 #' @param row_group_label_position Option controlling positions of row group
 #' labels. Choose from `identity`, `stack`, or `first` -- the latter behaves
 #' like `identity` when `valign` is `top` but without using the multirow
-#' package.
+#' package. With `stack`, one selected column supplies group headings if
+#' the table has other columns. One-column tables keep their labels inline.
 #' @param row_group_label_fonts A list of arguments that can be supplied to
 #' group_rows function to format the row group label when
 #' `row_group_label_position` is `stack`.
@@ -185,6 +186,10 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
   if (is.null(columns)) {
     columns <- seq(1, table_info$ncol)
   }
+  if (row_group_label_position == "stack") {
+    single_stack <- length(columns) == 1L && table_info$ncol > 1L
+    stacked_columns <- if (single_stack) columns else head(columns, -1L)
+  }
 
   contents <- table_info$contents
   kable_dt <- kable_dt_latex(contents, col_names)
@@ -202,7 +207,8 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
       "\\*", table_info$column_width[paste0("column_", columns[j])])
     for (i in seq(1:nrow(collapse_matrix))) {
       if(row_group_label_position == 'stack'){
-        if(columns[j] < ncol(collapse_matrix) || collapse_matrix_rev[i, j] == 0){
+        if (single_stack || columns[j] < ncol(collapse_matrix) ||
+            collapse_matrix_rev[i, j] == 0) {
           new_kable_dt[i, columns[j]] <- ''
         }
       } else if(row_group_label_position == 'first'){
@@ -251,7 +257,7 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
   }
   if(latex_hline == 'custom' & is.null(custom_latex_hline)){
     if(row_group_label_position == 'stack'){
-      custom_latex_hline = 1:2
+      custom_latex_hline <- head(seq_len(table_info$ncol), 2L)
     } else {
       custom_latex_hline = 1
     }
@@ -316,7 +322,7 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
   out <- finalize_latex(out, kable_attrs, table_info)
 
   if(row_group_label_position == 'stack'){
-    group_row_index_list <- collapse_rows_index(kable_dt, head(columns, -1))
+    group_row_index_list <- collapse_rows_index(kable_dt, stacked_columns)
     out <- collapse_rows_latex_stack(out, group_row_index_list, row_group_label_fonts)
   }
   return(out)
@@ -423,7 +429,7 @@ collapse_rows_latex_stack <- function(kable_input, group_row_index_list,
   n_supplied_fonts = length(row_group_label_fonts)
   group_row_font_list <- list()
   out <- kable_input
-  for(i in 1:length(group_row_index_list)){
+  for (i in seq_along(group_row_index_list)) {
     if(i > n_default_fonts){
       group_row_args <- default_font_list[[n_default_fonts]]
     } else {

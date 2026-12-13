@@ -35,7 +35,8 @@ Choose from \code{full}, \code{major}, \code{none}, \code{custom} and \code{line
 \item{row_group_label_position}{Option controlling positions of row group
 labels. Choose from \code{identity}, \code{stack}, or \code{first} -- the latter behaves
 like \code{identity} when \code{valign} is \code{top} but without using the multirow
-package.}
+package. With \code{stack}, one selected column supplies group headings if
+the table has other columns. One-column tables keep their labels inline.}
 
 \item{custom_latex_hline}{Numeric column positions whose collapsed rows will
 be separated by hlines.}
