@@ -60,7 +60,7 @@ md_table_to_kable <- function() {
   col_names <- content_matrix[1, ]
 
   content_matrix <- content_matrix[-c(1, 2), ]
-  content_matrix <- sim_double_escape(content_matrix)
+  content_matrix <- sim_all_double_escape(content_matrix)
 
   str_parts <- c(
     '```{r}\n',

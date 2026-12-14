@@ -46,6 +46,9 @@
 #' when `background` provided, Default value is `TRUE`. If it's `TRUE`, the
 #' background only works in a table cell. If it's `FALSE`, it works outside of a
 #' table environment.
+#' @details
+#' `text_spec(...)` is a synonym for `cell_spec(...)`.
+#'
 #'
 #' @examples
 #' message(cell_spec("The Title", format = "html", class = "title"))
@@ -209,19 +212,4 @@ cell_spec_latex <- function(x, bold, italic, monospace, underline, strikeout,
 
 #' @rdname cell_spec
 #' @export
-text_spec <- function(x, format,
-                      bold = FALSE, italic = FALSE, monospace = FALSE,
-                      underline = FALSE, strikeout = FALSE,
-                      color = NULL, background = NULL,
-                      align = NULL, font_size = NULL, angle = NULL,
-                      tooltip = NULL, popover = NULL, link = NULL,
-                      new_tab = FALSE, extra_css = NULL,
-                      escape = TRUE,
-                      background_as_tile = TRUE,
-                      latex_background_in_cell = FALSE) {
-  cell_spec(x, format, bold, italic, monospace, underline, strikeout,
-            color, background, align,
-            font_size, angle, tooltip, popover, link, new_tab,
-            extra_css, escape, background_as_tile,
-            latex_background_in_cell)
-}
+text_spec <- cell_spec

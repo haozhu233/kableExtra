@@ -249,7 +249,9 @@ group_rows_html <- function(kable_input, group_label, start_row, end_row,
     '<tr groupLength="', length(group_seq), '"><td colspan="', kable_ncol,
     '" style="', label_row_css, '">', group_label, "</td></tr>")
 
-  group_header_row <- read_xml(group_header_row_text, options = "COMPACT")
+  group_header_row <- read_xml(
+    group_header_row_text, options = "COMPACT", as_html = TRUE
+  )
   xml_add_sibling(starting_node, group_header_row, .where = "before")
 
   # add indentations to items

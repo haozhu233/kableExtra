@@ -100,7 +100,7 @@ magic_mirror_latex <- function(kable_input){
     table_info$caption <- str_sub(table_info$caption, 1, -2)
   }
   # Contents
-  table_info$contents <- str_match_all(kable_input, "\n(.*)\\\\\\\\")[[1]][,2]
+  table_info$contents <- extract_latex_rows(kable_input, table_info$tabular)
   table_info$contents <- regex_escape(table_info$contents, T)
   if (table_info$tabular %in% c("longtable", "xltabular") &
       !is.na(table_info$caption) &
