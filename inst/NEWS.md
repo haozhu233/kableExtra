@@ -20,6 +20,8 @@ did not escape all backslashes (#931).
 been changed to be a simple duplicate of `cell_spec()` (#935).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* `collapse_rows()` can stack one selected grouping column in
+LaTeX tables (#293).
 
 New Features:
 
