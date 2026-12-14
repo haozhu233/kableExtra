@@ -1,5 +1,5 @@
 
-kableExtra 1.4.1.9
+kableExtra 1.4.1.10
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -20,6 +20,10 @@ did not escape all backslashes (#931).
 been changed to be a simple duplicate of `cell_spec()` (#935).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+
+New Features:
+
+* Added `latex_keep_linesep` argument to `pack_rows()` (#937).
 
 
 
