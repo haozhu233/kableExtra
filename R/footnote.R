@@ -217,7 +217,17 @@ footnote_html <- function(kable_input, footnote_table, footnote_as_chunk) {
   body_node <- important_nodes$body
   kable_xml <- important_nodes$table
 
-  new_html_footnote <- html_tfoot_maker(footnote_table, footnote_as_chunk)
+  rows <- xml2::xml_find_all(kable_xml, "./thead/tr | ./tbody/tr | ./tr")
+  row_widths <- vapply(rows, function(row) {
+    cells <- xml2::xml_find_all(row, "./th | ./td")
+    spans <- suppressWarnings(as.integer(xml2::xml_attr(cells, "colspan")))
+    spans[is.na(spans) | spans < 1L] <- 1L
+    sum(spans)
+  }, numeric(1))
+
+  new_html_footnote <- html_tfoot_maker(
+    footnote_table, footnote_as_chunk, max(1L, row_widths)
+  )
   xml_add_child(kable_xml, new_html_footnote)
   xml2::xml_set_attr(kable_xml, "style",
                      paste0(xml2::xml_attr(kable_xml, "style"),
@@ -228,13 +238,13 @@ footnote_html <- function(kable_input, footnote_table, footnote_as_chunk) {
   return(out)
 }
 
-html_tfoot_maker <- function(footnote_table, footnote_as_chunk) {
+html_tfoot_maker <- function(footnote_table, footnote_as_chunk, ncol) {
   footnote_types <- names(footnote_table$contents)
   footnote_text <- c()
   for (i in footnote_types) {
     footnote_text <- c(footnote_text, html_tfoot_maker_(
-      footnote_table$contents[[i]], footnote_table$titles[[i]], i,
-      footnote_as_chunk))
+      footnote_table$contents[[i]], footnote_table$titles[[i]],
+      footnote_as_chunk, ncol))
   }
   footnote_text <- paste0(
     "<tfoot>", paste0(footnote_text, collapse = ""), "</tfoot>"
@@ -243,7 +253,7 @@ html_tfoot_maker <- function(footnote_table, footnote_as_chunk) {
   return(xml_child(xml_child(footnote_node, 1), 1))
 }
 
-html_tfoot_maker_ <- function(ft_contents, ft_title, ft_type, ft_chunk) {
+html_tfoot_maker_ <- function(ft_contents, ft_title, ft_chunk, ncol) {
   footnote_text <- apply(ft_contents, 1, function(x) {
     paste0('<sup>', x[1], '</sup> ', x[2])
   })
@@ -251,19 +261,13 @@ html_tfoot_maker_ <- function(ft_contents, ft_title, ft_type, ft_chunk) {
     title_text <- ft_title
     footnote_text <- c(title_text, footnote_text)
   }
-  if (!ft_chunk) {
-    footnote_text <- paste0(
-      '<tr><td style="padding: 0; " colspan="100%">',
-      footnote_text, '</td></tr>'
-    )
-  } else {
-    footnote_text <- paste0(
-      '<tr><td style="padding: 0; " colspan="100%">',
-      paste0(footnote_text, collapse = " "),
-      '</td></tr>'
-    )
+  if (ft_chunk) {
+    footnote_text <- paste0(footnote_text, collapse = " ")
   }
-  return(footnote_text)
+  paste0(
+    '<tr><td style="padding: 0; text-align: left;" colspan="', ncol, '">',
+    footnote_text, '</td></tr>'
+  )
 }
 
 # LaTeX
