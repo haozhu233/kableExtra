@@ -94,7 +94,8 @@ collapse_rows_html <- function(kable_input, columns, valign, target) {
   kable_tbody <- xml_tpart(kable_xml, "tbody")
   if (is.null(kable_tbody))
     return(kable_input)
-  kable_dt <- read_table_data_from_xml(kable_xml)
+  # Column indices refer to the displayed cells, including row names.
+  kable_dt <- read_table_data_from_xml(kable_xml, include_row_names = TRUE)
   if (is.null(columns)) {
     columns <- seq(1, ncol(kable_dt))
   }
