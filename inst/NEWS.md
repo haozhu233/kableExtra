@@ -1,10 +1,11 @@
-kableExtra 1.4.1.8
+
+kableExtra 1.4.1.10
 --------------------------------------------------------------------------------
 
 Bug Fixes:
 
-* HTML footnotes span the table and stay left-aligned after
-  `pack_rows()`, including in Quarto output (#880).
+* `collapse_rows()` now uses the displayed column positions when an HTML
+table has blank header cells (#832).
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
@@ -19,6 +20,12 @@ did not escape all backslashes (#931).
 been changed to be a simple duplicate of `cell_spec()` (#935).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* HTML footnotes span the table and stay left-aligned after
+  `pack_rows()`, including in Quarto output (#880).
+
+New Features:
+
+* Added `latex_keep_linesep` argument to `pack_rows()` (#937).
 
 
 
