@@ -359,9 +359,15 @@ column_spec_latex <- function(kable_input, column, width,
     message("Usually it is recommended to use column_spec before collapse_rows,",
             " especially in LaTeX, to get a desired result. ")
   }
-  align_collapse <- ifelse(table_info$booktabs | !is.null(table_info$xtable),
-                           "", "\\|")
-  kable_align_old <- paste(table_info$align_vector, collapse = align_collapse)
+  # Capture the rules between columns from the preamble. knitr allows
+  # vline to override the booktabs default, and tabularx adds a width.
+  out <- solve_enc(kable_input)
+  align_pattern <- paste0(
+    "(\\\\begin\\{", table_info$tabular, "\\}[^{]*(?:\\{[^{}]*\\})?\\{)",
+    paste(table_info$align_vector, collapse = "(\\|*)"), "\\}"
+  )
+  matches <- regmatches(out, regexec(align_pattern, out, perl = TRUE))[[1]]
+  rules <- c(matches[-c(1, 2)], "")
 
   table_info$align_vector[column] <- unlist(lapply(
     table_info$align_vector_origin[column],
@@ -371,12 +377,8 @@ column_spec_latex <- function(kable_input, column, width,
     }
   ))
 
-  kable_align_new <- paste(table_info$align_vector, collapse = align_collapse)
-
-  out <- sub(paste0("\\{", kable_align_old, "\\}"),
-             paste0("\\{", kable_align_new, "\\}"),
-             solve_enc(kable_input),
-             perl = T)
+  kable_align_new <- paste0(table_info$align_vector, rules, collapse = "")
+  out <- sub(align_pattern, paste0("\\1", kable_align_new, "}"), out, perl = TRUE)
 
   if (!is.null(width)) {
     fix_newline <- replace_makecell_with_newline(out, table_info, column)
