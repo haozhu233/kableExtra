@@ -28,7 +28,8 @@ group_rows(
   strikeout = FALSE,
   color = NULL,
   background = NULL,
-  latex_prescaped = "auto"
+  latex_prescaped = "auto",
+  latex_keep_linesep = FALSE
 )
 
 pack_rows(
@@ -54,7 +55,8 @@ pack_rows(
   strikeout = FALSE,
   color = NULL,
   background = NULL,
-  latex_prescaped = "auto"
+  latex_prescaped = "auto",
+  latex_keep_linesep = FALSE
 )
 }
 \arguments{
@@ -131,6 +133,10 @@ such as \code{tablet}) and treats them as single backslashes; unpaired
 backslashes are treated as raw LaTeX. Use \code{TRUE} if you know your input is
 pre-doubled, or \code{FALSE} if it is raw LaTeX with unpaired backslashes such
 as a \verb{\\\\\\\\} line break.}
+
+\item{latex_keep_linesep}{If \code{TRUE}, retain existing \verb{\\addlinespace}
+commands between rows in LaTeX output, such as those set by
+\code{kbl(linesep = "\\\\addlinespace")}.}
 }
 \description{
 Group a few rows in a table together under a label.
