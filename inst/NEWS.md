@@ -1,6 +1,10 @@
 kableExtra 1.4.1.11
 --------------------------------------------------------------------------------
 
+New Features:
+
+* `spec_popover()` accepts a delay for showing and hiding popovers (#869).
+
 Bug Fixes:
 
 * `collapse_rows()` now uses the displayed column positions when an HTML
