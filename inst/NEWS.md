@@ -17,6 +17,7 @@ unescaped HTML group labels (#814).
 did not escape all backslashes (#931).
 * `text_spec()` did not handle `escape` properly.  It has 
 been changed to be a simple duplicate of `cell_spec()` (#935).
+* `cell_spec()` now aligns HTML content across the table cell (#716).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
 * `footnote()` did not handle multiple notes properly (#939).

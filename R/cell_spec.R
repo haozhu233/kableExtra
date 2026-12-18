@@ -121,7 +121,12 @@ cell_spec_html <- function(x, bold, italic, monospace, underline, strikeout,
     class <- paste0(' class="', class, '" ')
   }
   if (!is.null(align)) {
-    cell_style <- paste0(cell_style, "text-align: ", align, ";")
+    align <- as.character(align)
+    shorthand <- c(l = "left", c = "center", r = "right")
+    short <- align %in% names(shorthand)
+    align[short] <- shorthand[align[short]]
+    # Keep the same recycling of cell styles when align is vectorized.
+    cell_style <- rep_len(cell_style, max(length(cell_style), length(align)))
   }
   if (!is.null(font_size)) {
     if (is.numeric(font_size)) font_size <- paste0(font_size, "px")
@@ -178,6 +183,11 @@ cell_spec_html <- function(x, bold, italic, monospace, underline, strikeout,
                          "deg); transform: rotate(", angle,
                          "deg); display: inline-block; ")
     x <- paste0('<span style="', rotate_css, '">', x, '</span>')
+  }
+
+  if (!is.null(align)) {
+    x <- paste0('<span style="display: block; text-align: ', align, ';">',
+                x, '</span>')
   }
 
   return(x)
