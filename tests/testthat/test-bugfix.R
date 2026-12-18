@@ -1,3 +1,18 @@
+test_that("Issue #598: column widths preserve explicit LaTeX vertical rules", {
+  df <- data.frame(a = 1:3, b = 1:3, c = 1:3)
+  wide <- ">{\\raggedleft\\arraybackslash}p{3cm}"
+
+  tab <- knitr::kable(df, "latex", vline = "", caption = "rrr")
+  out <- column_spec(tab, 1:3, width = "3cm")
+  expect_match(out, "\\caption{rrr}", fixed = TRUE)
+  expect_match(out, paste0("{", strrep(wide, 3), "}"), fixed = TRUE)
+
+  tab <- knitr::kable(df, "latex", booktabs = TRUE, vline = "||")
+  out <- column_spec(tab, 1, width = "3cm")
+  out <- column_spec(out, 3, width = "3cm")
+  expect_match(out, paste0("{", wide, "||r||", wide, "}"), fixed = TRUE)
+})
+
 test_that("Issue #887: multiple escapes", {
   expect_snapshot(
     kbl(x = head(mtcars), format = "latex") %>%
