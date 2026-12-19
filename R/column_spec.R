@@ -330,9 +330,13 @@ column_spec_html_cell <- function(target_cell, width, width_min, width_max,
   }
 
   if (!is.null(link)) {
-    href_node <- xml2::read_xml(paste0(
-      '<a href="', link, '">', xml_text(target_cell), '</a>'
-    ))
+    link <- htmltools::htmlEscape(link, attribute = TRUE)
+    # Preserve XML entities in URLs that callers have already escaped.
+    link <- gsub(
+      "&amp;(amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);", "&\\1;", link
+    )
+    href_node <- xml2::read_xml(paste0('<a href="', link, '"/>'))
+    xml_text(href_node) <- xml_text(target_cell)
     if (!is.null(color)) {
       xml_attr(href_node, "style") <- paste0("color: ", html_color(color),
                                         " !important;")

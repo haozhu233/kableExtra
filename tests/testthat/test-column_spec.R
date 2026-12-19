@@ -17,6 +17,36 @@ test_that("LaTeX: keep dimensions for a single inline image", {
                  fixed = TRUE)
 })
 
+test_that("HTML column links preserve all URL query parameters", {
+    url <- "https://example.org/search?q=ggplot&newwindow=1&hl=en"
+    table <- kable_paper(kbl(data.frame(Label = "Search"), format = "html"), "striped")
+
+    output <- as.character(column_spec(table, 1, link = url, color = "red"))
+    node <- xml2::xml_find_first(xml2::read_html(output), "//tbody/tr/td/a")
+
+    expect_identical(xml2::xml_attr(node, "href"), url)
+    expect_identical(trimws(xml2::xml_text(node)), "Search")
+    expect_match(xml2::xml_attr(node, "style"), "color: red", fixed = TRUE)
+    expect_match(output, "q=ggplot&amp;newwindow=1&amp;hl=en", fixed = TRUE)
+})
+
+test_that("HTML column links accept already escaped URL parameters", {
+    url <- "https://example.org/search?q=ggplot&hl=en"
+    links <- c(
+        url,
+        gsub("&", "&amp;", url, fixed = TRUE),
+        gsub("&", "&#38;", url, fixed = TRUE),
+        gsub("&", "&#x26;", url, fixed = TRUE)
+    )
+    table <- kbl(data.frame(Label = rep("Search & guidance", length(links))), format = "html")
+
+    output <- as.character(column_spec(table, 1, link = links))
+    nodes <- xml2::xml_find_all(xml2::read_html(output), "//tbody/tr/td/a")
+
+    expect_identical(xml2::xml_attr(nodes, "href"), rep(url, length(links)))
+    expect_identical(trimws(xml2::xml_text(nodes)), rep("Search & guidance", length(links)))
+})
+
 
 # TODO: use system.file() instead of here::here()
 test_that("Rmarkdown  compilation", {

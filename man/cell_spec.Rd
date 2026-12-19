@@ -47,9 +47,10 @@ text_spec(
   link = NULL,
   new_tab = FALSE,
   extra_css = NULL,
+  class = NULL,
   escape = TRUE,
   background_as_tile = TRUE,
-  latex_background_in_cell = FALSE
+  latex_background_in_cell = TRUE
 )
 }
 \arguments{
@@ -120,6 +121,9 @@ table environment.}
 }
 \description{
 Specify Cell format before it gets into kable
+}
+\details{
+\code{text_spec(...)} is a synonym for \code{cell_spec(...)}.
 }
 \examples{
 message(cell_spec("The Title", format = "html", class = "title"))
