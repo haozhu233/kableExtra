@@ -124,6 +124,40 @@ test_that("pack_rows(index=, escape=FALSE) does not eat backslashes", {
   )
 })
 
+test_that("Issue #814: pack_rows decodes named HTML entities in group labels", {
+  tab <- kbl(data.frame(id = 1:2, sa = 3:4), format = "html")
+  packed <- pack_rows(tab, index = c("&alpha;" = 2), escape = FALSE)
+  doc <- xml2::read_html(as.character(packed), encoding = "UTF-8")
+  rows <- xml2::xml_find_all(doc, "//table/tbody/tr")
+
+  expect_length(rows, 3L)
+  expect_identical(xml2::xml_attr(rows[[1]], "grouplength"), "2")
+  expect_length(xml2::xml_children(rows[[1]]), 1L)
+  expect_identical(xml2::xml_attr(xml2::xml_child(rows[[1]], 1L), "colspan"), "2")
+  expect_identical(
+    xml2::xml_text(xml2::xml_find_first(rows[[1]], "./td/strong")), "\u03b1"
+  )
+  body_cells <- xml2::xml_find_all(doc, "//tbody/tr[position() > 1]/td[1]")
+  expect_identical(xml2::xml_text(body_cells, trim = TRUE), c("1", "2"))
+})
+
+test_that("pack_rows honors literal escaping and preserves raw HTML markup", {
+  tab <- kbl(data.frame(id = 1:2), format = "html")
+  literal <- pack_rows(tab, "<em>&alpha;</em>", 1, 2)
+  literal_doc <- xml2::read_html(as.character(literal), encoding = "UTF-8")
+  expect_identical(
+    xml2::xml_text(xml2::xml_find_first(literal_doc, "//tr/td/strong")),
+    "<em>&alpha;</em>"
+  )
+
+  markup <- pack_rows(tab, "<em>\u96ea&nbsp;&alpha;</em>", 1, 2, escape = FALSE)
+  markup_doc <- xml2::read_html(as.character(markup), encoding = "UTF-8")
+  expect_identical(
+    xml2::xml_text(xml2::xml_find_first(markup_doc, "//tr/td/strong/em")),
+    "\u96ea\u00a0\u03b1"
+  )
+})
+
 test_that("Issue #812:  table without header works in collapse_rows", {
   tab <- kbl(mtcars[1:3, 1:4], col.names = NULL,
              format = "html", booktabs = TRUE) |>
@@ -202,4 +236,35 @@ expect_s3_class(tab, "kableExtra")
 #     column_spec(1, width = "40em", include_thead = FALSE)
 # expect_s3_class(tab, "kableExtra")
 
+test_that("Issue #637: repeated threeparttable footnotes share their environment", {
+  cases <- list(
+    list(longtable = FALSE, every_page = FALSE, notes = "tablenotes"),
+    list(longtable = TRUE, every_page = FALSE, notes = "TableNotes"),
+    list(longtable = TRUE, every_page = TRUE, notes = "TableNotes")
+  )
+  for (case in cases) {
+    table <- kbl(
+      data.frame(x = 1:2), "latex", booktabs = TRUE,
+      longtable = case$longtable
+    )
+    first <- footnote(
+      table, general = "First note", general_title = "",
+      threeparttable = TRUE, show_every_page = case$every_page
+    )
+    second <- footnote(
+      first, general = "Second note, 50% & enough", general_title = "",
+      threeparttable = TRUE, show_every_page = case$every_page
+    )
 
+    closing <- paste0("\\end{", case$notes, "}")
+    first_note <- paste0("\\item First note\n", closing)
+    expect_match(as.character(first), first_note, fixed = TRUE)
+    expected <- sub(
+      first_note,
+      paste0("\\item First note\n\\item Second note, 50\\% \\& enough\n", closing),
+      as.character(first), fixed = TRUE
+    )
+    expect_identical(as.character(second), expected)
+    expect_identical(attr(second, "kable_meta"), attr(first, "kable_meta"))
+  }
+})
