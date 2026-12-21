@@ -1,5 +1,4 @@
-
-kableExtra 1.4.1.10
+kableExtra 1.4.1.11
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -8,6 +7,7 @@ Bug Fixes:
 table has blank header cells (#832).
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
+* HTML sticky table headers now retain rows added by `add_header_above()` (#665).
 * `column_spec(image= ...)` could fail to display the image (#926).
 * `column_spec()` produced invalid LaTeX when the default
 decimal separator was a comma (#925).
@@ -20,7 +20,7 @@ did not escape all backslashes (#931).
 been changed to be a simple duplicate of `cell_spec()` (#935).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
-* HTML sticky table headers now retain rows added by `add_header_above()` (#665).
+* `footnote()` did not handle multiple notes properly (#939).
 
 New Features:
 
