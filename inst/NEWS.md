@@ -1,8 +1,10 @@
-kableExtra 1.4.1.8
+kableExtra 1.4.1.11
 --------------------------------------------------------------------------------
 
 Bug Fixes:
 
+* `collapse_rows()` now uses the displayed column positions when an HTML
+table has blank header cells (#832).
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
@@ -19,6 +21,11 @@ been changed to be a simple duplicate of `cell_spec()` (#935).
 properly (#934).
 * `collapse_rows()` can stack one selected grouping column in
 LaTeX tables (#293).
+* `footnote()` did not handle multiple notes properly (#939).
+
+New Features:
+
+* Added `latex_keep_linesep` argument to `pack_rows()` (#937).
 
 
 
