@@ -1,5 +1,4 @@
-
-kableExtra 1.4.1.10
+kableExtra 1.4.1.11
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -20,6 +19,7 @@ did not escape all backslashes (#931).
 been changed to be a simple duplicate of `cell_spec()` (#935).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* `footnote()` did not handle multiple notes properly (#939).
 * HTML footnotes span the table and stay left-aligned after
   `pack_rows()`, including in Quarto output (#880).
 
