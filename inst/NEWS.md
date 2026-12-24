@@ -1,4 +1,4 @@
-kableExtra 1.4.1.12
+kableExtra 1.4.1.13
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -21,6 +21,8 @@ been changed to be a simple duplicate of `cell_spec()` (#935).
 properly (#934).
 * `footnote()` did not handle multiple notes properly (#939).
 * `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
+* `add_header_above()` adds grouped headers to continuation pages when
+  called after `kable_styling(latex_options = "repeat_header")` (#868).
 
 New Features:
 
