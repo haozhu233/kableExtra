@@ -1,4 +1,4 @@
-kableExtra 1.4.1.11
+kableExtra 1.4.1.12
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -13,6 +13,7 @@ decimal separator was a comma (#925).
 * `pack_rows()` now accepts named HTML entities such as `&alpha;` in
 unescaped HTML group labels (#814).
 * `row_spec()` sometimes falsely recognized row terminators (#924).
+* LaTeX row styling preserves cells with literal newlines (#879).
 * The experimental function `kableExtra:::md_table_to_kable()`
 did not escape all backslashes (#931).
 * `text_spec()` did not handle `escape` properly.  It has 
@@ -20,7 +21,7 @@ been changed to be a simple duplicate of `cell_spec()` (#935).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
 * `footnote()` did not handle multiple notes properly (#939).
-* LaTeX row styling preserves cells with literal newlines (#879).
+* `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
 
 New Features:
 
