@@ -22,6 +22,8 @@
 #' need to be escaped by the user, e.g.
 #' written as `"\\%"`.
 #'
+#' @param caption The table caption. The default comes from the knitr chunk
+#' option `tab.cap`. Pass `NULL` to suppress the caption.
 #' @param table.attr A character string for addition HTML table attributes.
 #' This is convenient if you simply want to add a few HTML classes or styles.
 #' For example, you can put 'class="table" style="color: red"'.
@@ -66,8 +68,8 @@
 #' @export
 kbl <- function(x, format, digits = getOption("digits"),
                 row.names = NA, col.names = NA, align,
-                caption = NULL, label = NULL, format.args = list(),
-                escape = TRUE,
+                caption = knitr::opts_current$get("tab.cap"),
+                label = NULL, format.args = list(), escape = TRUE,
                 table.attr = getOption("knitr.table.html.attr", ""),
                 booktabs = FALSE, longtable = FALSE,
                 tabular = if (longtable) "longtable" else "tabular",
@@ -79,7 +81,8 @@ kbl <- function(x, format, digits = getOption("digits"),
                 midrule = getOption('knitr.table.midrule', if (booktabs) '\\midrule' else '\\hline'),
                 linesep = if (booktabs) c('', '', '', '', '\\addlinespace') else '\\hline',
                 caption.short = '',
-                table.envir = if (!is.null(caption)) 'table', ...) {
+                table.envir = if (!inherits(x, "list") && !is.null(caption) &&
+                                  !identical(caption, NA)) "table", ...) {
   kbl_booktabs <- booktabs
   if (!missing(align) && length(align) == 1L && !grepl('[^lcr]', align)) {
     align <- strsplit(align, '')[[1]]
