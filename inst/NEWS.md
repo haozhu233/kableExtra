@@ -1,4 +1,5 @@
-kableExtra 1.4.1.14
+
+kableExtra 1.4.1.15
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -20,10 +21,13 @@ been changed to be a simple duplicate of `cell_spec()` (#935).
 * `cell_spec()` now aligns HTML content across the table cell (#716).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* `column_spec()` did not handle vertical separators
+properly (#950).
 * `footnote()` did not handle multiple notes properly (#939).
 * `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
 * `add_header_above()` adds grouped headers to continuation pages when
   called after `kable_styling(latex_options = "repeat_header")` (#868).
+
 
 New Features:
 
