@@ -57,6 +57,12 @@
 #' customize the column specification.  Because of the way it is handled
 #' internally, any backslashes must be escaped.
 #'
+#' In LaTeX tables, `width`, `border_left`, `border_right` and
+#' `latex_column_spec` change the column specification.  This supports a `vline`
+#' (see [kbl()]) that is empty (`""`) or consists of `|` characters only, such
+#' as `"|"` or `"||"`; the rules between the columns are kept.  With any other
+#' `vline`, such as `":"` or `"@{}"`, the column specification is not changed.
+#'
 #' @examples
 #' \dontrun{
 #' x <- knitr::kable(head(mtcars), "html")
