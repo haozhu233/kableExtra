@@ -11,7 +11,7 @@ kbl(
   row.names = NA,
   col.names = NA,
   align,
-  caption = NULL,
+  caption = knitr::opts_current$get("tab.cap"),
   label = NULL,
   format.args = list(),
   escape = TRUE,
@@ -31,7 +31,8 @@ kbl(
     "\\\\hline"),
   linesep = if (booktabs) c("", "", "", "", "\\\\addlinespace") else "\\\\hline",
   caption.short = "",
-  table.envir = if (!is.null(caption)) "table",
+  table.envir = if (!inherits(x, "list") && !is.null(caption) && !identical(caption, NA))
+    "table",
   ...
 )
 }
@@ -65,8 +66,8 @@ are left-aligned. If \code{length(align) == 1L}, the string will be
 expanded to a vector of individual letters, e.g. \code{'clc'} becomes
 \code{c('c', 'l', 'c')}, unless the output format is LaTeX.}
 
-\item{caption}{The table caption. By default, it is retrieved from the chunk
-option \code{tab.cap}.}
+\item{caption}{The table caption. The default comes from the knitr chunk
+option \code{tab.cap}. Pass \code{NULL} to suppress the caption.}
 
 \item{label}{The table reference label. By default, the label is obtained
 from \code{knitr::\link[knitr]{opts_current}$get('label')} (i.e., the current
