@@ -510,7 +510,14 @@ styling_latex_repeat_header <- function(x, table_info, repeat_header_text,
     index_bottomrule <- grep(paste0("^", bottomrule_regexp, "$"), x)
     bottomrule <- x[index_bottomrule]
     x <- x[-index_bottomrule]
-    x[index_bottomrule - 1] <- paste0(x[index_bottomrule - 1], "*")
+    # "*" keeps the last row and the bottom rule on one page. It belongs to the
+    # row, not to a rule after it (e.g. row_spec(hline_after = TRUE))
+    rule_only <- grepl(
+      paste0("^[ \\t]*", latex_trailing_rules_regexp, "[ \\t]*$"),
+      x[seq_len(index_bottomrule - 1)], perl = TRUE
+    )
+    index_last_row <- max(which(!rule_only))
+    x[index_last_row] <- paste0(x[index_last_row], "*")
 
     if (repeat_header_continued == FALSE) {
       bottom_part <- paste0( "\n\\endfoot\n", bottomrule,
