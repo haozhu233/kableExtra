@@ -101,7 +101,9 @@ to build a popover is through \code{spec_popover()}. If you only provide a text
 string, it will be used as content. Note that You have to enable this
 bootstrap module manually. Read the package vignette to see how.}
 
-\item{image}{Vector of image paths.}
+\item{image}{Vector of image paths or inline plot objects. For LaTeX tables
+created outside LaTeX knitting, use \code{file_type = "pdf"} in the inline plot
+function to generate an image file.}
 }
 \description{
 This function allows users to select a column and then specify

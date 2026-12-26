@@ -51,7 +51,9 @@
 #' to build a popover is through `spec_popover()`. If you only provide a text
 #' string, it will be used as content. Note that You have to enable this
 #' bootstrap module manually. Read the package vignette to see how.
-#' @param image Vector of image paths.
+#' @param image Vector of image paths or inline plot objects. For LaTeX tables
+#' created outside LaTeX knitting, use `file_type = "pdf"` in the inline plot
+#' function to generate an image file.
 #'
 #' @details Use `latex_column_spec` in a LaTeX table to change or
 #' customize the column specification.  Because of the way it is handled
@@ -589,6 +591,12 @@ latex_cell_builder <- function(target_row, column, table_info,
   if (!is.null(image) && (length(image) > 1 || !is.null(image[[1]]))) {
     image <- image[[1]]
     if (inherits(image, "kableExtraInlinePlots")) {
+      if (!length(image$path)) {
+        stop('LaTeX inline plots require an image file. Use file_type = "pdf".',
+             call. = FALSE)
+      }
+      # Inline plot helpers prefix paths this way outside LaTeX knitting.
+      path <- sub("^file:///", "", image$path)
       width_inches <- formatC(
         round(image$width / image$res, 2),
         format = "f", digits = 2, decimal.mark = ".", drop0trailing = TRUE
@@ -603,7 +611,7 @@ latex_cell_builder <- function(target_row, column, table_info,
         # '\\\\raisebox\\{-\\\\totalheight\\}\\{\\\\includegraphics\\[width=',
         width_inches, 'in, height=',
         height_inches, 'in\\]\\{',
-        image$path,
+        path,
         '\\}'
         # '\\}\\}'
         )
