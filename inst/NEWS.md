@@ -14,6 +14,7 @@ decimal separator was a comma (#925).
 * `pack_rows()` now accepts named HTML entities such as `&alpha;` in
 unescaped HTML group labels (#814).
 * `row_spec()` sometimes falsely recognized row terminators (#924).
+* LaTeX row styling preserves cells with literal newlines (#879).
 * The experimental function `kableExtra:::md_table_to_kable()`
 did not escape all backslashes (#931).
 * `text_spec()` did not handle `escape` properly.  It has 
