@@ -111,6 +111,12 @@ its look.
 Use \code{latex_column_spec} in a LaTeX table to change or
 customize the column specification.  Because of the way it is handled
 internally, any backslashes must be escaped.
+
+In LaTeX tables, \code{width}, \code{border_left}, \code{border_right} and
+\code{latex_column_spec} change the column specification.  This supports a \code{vline}
+(see \code{\link[=kbl]{kbl()}}) that is empty (\code{""}) or consists of \code{|} characters only, such
+as \code{"|"} or \code{"||"}; the rules between the columns are kept.  With any other
+\code{vline}, such as \code{":"} or \code{"@{}"}, the column specification is not changed.
 }
 \examples{
 \dontrun{
