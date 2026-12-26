@@ -96,3 +96,11 @@ test_that("LaTeX image dimensions use a period decimal mark", {
     expect_match(comma, "\\includegraphics[width=0.17in, height=0.2in]{fixture.png}",
                  fixed = TRUE)
 })
+
+test_that("LaTeX: width keeps the brackets of a makecell without alignment", {
+    cell <- "\\makecell{\\phantom{a} \\\\ \\phantom{b}}"
+    table <- kbl(data.frame(x = "a", y = cell), format = "latex",
+                 escape = FALSE)
+    output <- column_spec(table, 2, width = "5em")
+    expect_match(output, paste0("a & ", cell, "\\\\"), fixed = TRUE)
+})

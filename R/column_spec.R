@@ -516,11 +516,14 @@ replace_makecell_with_newline <- function(kable_input, table_info, column) {
   if (sum(rows_check_makecell) == 0) return(list(kable_input, table_info))
   rows_to_replace <- which(rows_check_makecell)
 
+  # Only unwrap `\makecell[x]{...}`. Cells with other uses of makecell are kept
+  # as is, so that their closing bracket is not removed.
+  makecell_start <- "\\\\\\\\makecell\\\\\\[.\\\\\\]\\\\\\{"
   for (i in column) {
     target_column <- contents_table[i, ]
-    for (j in which(str_detect(target_column, "\\\\\\\\makecell"))) {
+    for (j in which(str_detect(target_column, makecell_start))) {
       contents_table[i, j] <- str_replace(
-        contents_table[i, j], "\\\\\\\\makecell\\\\\\[.\\\\\\]\\\\\\{", "")
+        contents_table[i, j], makecell_start, "")
       contents_table[i, j] <- str_replace(
         contents_table[i, j], "\\\\\\}$", "")
       contents_table[i, j] <- str_replace_all(
