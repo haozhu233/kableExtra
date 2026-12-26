@@ -136,8 +136,9 @@ group_rows <- function(kable_input, group_label = NULL,
                                index$start[i], index$end[i],
                                label_row_css, escape, colnum, indent,
                                bold, italic, monospace, underline, strikeout,
-                               color, background)
+                               color, background, write = FALSE)
       }
+      out <- write_html_nodes(out)
     }
     if (kable_format == "latex") {
       for (i in 1:nrow(index)) {
@@ -178,7 +179,7 @@ group_row_index_translator <- function(index) {
 group_rows_html <- function(kable_input, group_label, start_row, end_row,
                             label_row_css, escape, colnum, indent,
                             bold, italic, monospace, underline, strikeout,
-                            color, background) {
+                            color, background, write = TRUE) {
   kable_attrs <- attributes(kable_input)
 
   collapse_matrix <- kable_attrs$collapse_matrix
@@ -186,11 +187,8 @@ group_rows_html <- function(kable_input, group_label, start_row, end_row,
       any(collapse_matrix[start_row,] == 0))
     stop("Grouping occurs within collapsed rows at row ", start_row)
 
-  important_nodes <- read_kable_as_xml(kable_input)
-  body_node <- important_nodes$body
-  kable_xml <- important_nodes$table
-  kable_tbody <- xml_tpart(kable_xml, "tbody")
-  if (is.null(kable_tbody))
+  nodes <- read_html_nodes(kable_input)
+  if (is.null(nodes$rows))
     return(kable_input)
   if (escape) {
     group_label <- escape_html(group_label)
@@ -200,7 +198,7 @@ group_rows_html <- function(kable_input, group_label, start_row, end_row,
   group_seq <- seq(start_row, end_row)
   if (!is.null(group_header_rows)) {
     group_seq <- positions_corrector(group_seq, group_header_rows,
-                                     length(xml_children(kable_tbody)))
+                                     length(nodes$rows))
     # Update the old group_header_rows attribute with their new positions
     kable_attrs$group_header_rows <- ifelse(kable_attrs$group_header_rows > group_seq[1],
                                             kable_attrs$group_header_rows+1,
@@ -208,7 +206,7 @@ group_rows_html <- function(kable_input, group_label, start_row, end_row,
   }
 
   # Insert a group header row
-  starting_node <- xml_child(kable_tbody, group_seq[1])
+  starting_node <- nodes$rows[[group_seq[1]]]
   kable_ncol <- ifelse(is.null(colnum),
                        length(xml_children(starting_node)),
                        colnum)
@@ -259,15 +257,22 @@ group_rows_html <- function(kable_input, group_label, start_row, end_row,
   group_header_row <- read_xml(
     group_header_row_text, options = "COMPACT", as_html = TRUE
   )
-  xml_add_sibling(starting_node, group_header_row, .where = "before")
+  # The parser adds <html><body>. A label with a </tr> gives more than one row.
+  new_rows <- lapply(xml_children(xml_child(group_header_row)), function(row) {
+    xml_add_sibling(starting_node, row, .where = "before")
+  })
+  nodes$rows <- append(nodes$rows, new_rows, trunc(group_seq[1]) - 1)
 
   # add indentations to items
-  out <- as_kable_xml(body_node)
+  out <- kable_input
   attributes(out) <- kable_attrs
+  attr(out, "html_nodes") <- nodes
   attr(out, "group_header_rows") <- c(attr(out, "group_header_rows"), group_seq[1])
   if (indent) {
-    out <- add_indent_html(out, positions = seq(start_row, end_row))
+    out <- add_indent_html(out, positions = seq(start_row, end_row),
+                           write = FALSE)
   }
+  if (write) out <- write_html_nodes(out)
   return(out)
 }
 

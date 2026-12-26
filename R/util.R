@@ -157,6 +157,28 @@ read_kable_as_xml <- function(x) {
   return(list(body=body_node, table=table_node))
 }
 
+# pack_rows() parses and writes an HTML table only once, however many groups
+# it adds. In between, the attribute "html_nodes" holds the parsed table and a
+# list of its body rows, and the text is out of date.
+read_html_nodes <- function(kable_input) {
+  nodes <- attr(kable_input, "html_nodes")
+  if (is.null(nodes)) {
+    nodes <- read_kable_as_xml(kable_input)
+    kable_tbody <- xml_tpart(nodes$table, "tbody")
+    if (!is.null(kable_tbody)) nodes$rows <- xml_children(kable_tbody)
+  }
+  return(nodes)
+}
+
+write_html_nodes <- function(kable_input) {
+  nodes <- attr(kable_input, "html_nodes")
+  if (is.null(nodes)) return(kable_input) # no tbody
+  out <- as_kable_xml(nodes$body)
+  attr(kable_input, "html_nodes") <- NULL
+  attributes(out) <- attributes(kable_input)
+  return(out)
+}
+
 get_xml_text <- function(xml_node) {
   return(trimws(xml2::xml_text(xml_node)))
 }

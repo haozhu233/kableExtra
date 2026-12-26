@@ -106,23 +106,18 @@ latex_indent_unit <- function(rowtext, level_of_indent) {
 # Add indentation for HTML
 add_indent_html <- function(kable_input, positions,
                             level_of_indent = 1, all_cols = FALSE,
-                            target_cols = 1) {
-  kable_attrs <- attributes(kable_input)
-
-  important_nodes <- read_kable_as_xml(kable_input)
-  body_node <- important_nodes$body
-  kable_xml <- important_nodes$table
-  kable_tbody <- xml_tpart(kable_xml, "tbody")
-  if (is.null(kable_tbody))
+                            target_cols = 1, write = TRUE) {
+  nodes <- read_html_nodes(kable_input)
+  if (is.null(nodes$rows))
     return(kable_input)
   group_header_rows <- attr(kable_input, "group_header_rows")
   if (!is.null(group_header_rows)) {
     positions <- positions_corrector(positions, group_header_rows,
-                                     length(xml_children(kable_tbody)))
+                                     length(nodes$rows))
   }
 
   for (i in positions) {
-    row_to_edit = xml_children(kable_tbody)[[i]]
+    row_to_edit = nodes$rows[[i]]
     if (all_cols) {
       target_cols = 1:xml2::xml_length(row_to_edit)
     }
@@ -146,8 +141,9 @@ add_indent_html <- function(kable_input, positions,
       }
     }
   }
-  out <- as_kable_xml(body_node)
-  attributes(out) <- kable_attrs
+  out <- kable_input
+  attr(out, "html_nodes") <- nodes
   if (!"kableExtra" %in% class(out)) class(out) <- c("kableExtra", class(out))
+  if (write) out <- write_html_nodes(out)
   return(out)
 }
