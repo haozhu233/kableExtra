@@ -1,4 +1,4 @@
-kableExtra 1.4.1.14
+kableExtra 1.4.1.17
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -24,6 +24,8 @@ properly (#934).
 * `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
 * `add_header_above()` adds grouped headers to continuation pages when
   called after `kable_styling(latex_options = "repeat_header")` (#868).
+* `column_spec(width = x)` caused `\makecell{...}` to 
+fail in LaTeX tables (#951).
 
 New Features:
 
