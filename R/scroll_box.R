@@ -49,15 +49,7 @@ scroll_box <- function(kable_input, height = NULL, width = NULL,
     important_nodes <- read_kable_as_xml(kable_input)
     body_node <- important_nodes$body
     kable_xml <- important_nodes$table
-    all_header_cells <- xml2::xml_find_all(kable_xml, "//thead//th")
-    if (is.null(fixed_thead$background))  fixed_thead$background <- "#FFFFFF"
-    for (i in seq(length(all_header_cells))) {
-      xml_attr(all_header_cells[i], "style") <- paste0(
-        xml_attr(all_header_cells[i], "style"),
-        "position: sticky; top:0; background-color: ",
-        fixed_thead$background, ";"
-      )
-    }
+    set_fixed_thead(kable_xml, fixed_thead$background)
     out <- as.character(as_kable_xml(body_node))
   } else {
     out <- as.character(kable_input)
@@ -92,4 +84,20 @@ get_fixed_thead <- function(x) {
     return(list(enabled = FALSE))
   }
   return(x)
+}
+
+set_fixed_thead <- function(table, background) {
+  header <- xml_tpart(table, "thead")
+  if (is.null(header)) return(invisible(NULL))
+  if (is.null(background)) background <- "#FFFFFF"
+
+  style <- paste0("position: sticky; top:0; background-color: ", background, ";")
+  xml_attr(header, "style") <- paste0(
+    xml_attr(header, "style", default = ""), "; ", style,
+    " --bs-table-bg: ", background, ";"
+  )
+
+  # Keep cells sticky for browsers with cell-level sticky support.
+  cells <- xml2::xml_find_all(header, "./tr/th")
+  xml_attr(cells, "style") <- paste0(xml_attr(cells, "style", default = ""), "; ", style)
 }
