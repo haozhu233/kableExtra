@@ -443,6 +443,10 @@ latex_tfoot_maker_ <- function(ft_contents, ft_title, ft_chunk, ncol) {
 }
 
 latex_tfoot_maker_tpt_ <- function(ft_contents, ft_title, ft_chunk, ncol) {
+  if (ft_chunk && ft_title != "" && nrow(ft_contents) > 0L && ft_contents[1L, 1L] == "") {
+    ft_contents[1L, 2L] <- paste0(ft_title, " ", ft_contents[1L, 2L])
+    ft_title <- ""
+  }
   footnote_text <- apply(ft_contents, 1, function(x) {
     if (x[1] == "") {
       paste0('\\\\item ', x[2])
