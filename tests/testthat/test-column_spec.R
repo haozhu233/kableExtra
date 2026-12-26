@@ -96,3 +96,62 @@ test_that("LaTeX image dimensions use a period decimal mark", {
     expect_match(comma, "\\includegraphics[width=0.17in, height=0.2in]{fixture.png}",
                  fixed = TRUE)
 })
+
+latex_cell_with_width <- function(cell, ...) {
+    table <- kbl(data.frame(x = "k", y = cell), format = "latex",
+                 escape = FALSE)
+    output <- column_spec(table, 2, width = "5em", ...)
+    row <- grep("^k &", strsplit(output, "\n")[[1]], value = TRUE)
+    sub("\\\\\\\\$", "", sub("^k & ", "", row))
+}
+
+test_that("LaTeX: width replaces makecell and keeps its content", {
+    cases <- c(
+        "\\makecell[l]{a\\\\b}" = "a\\newline b",
+        "\\makecell[c]{a\\\\b}" = "a\\newline b",
+        "\\makecell[r]{a\\\\b}" = "a\\newline b",
+        "\\makecell[l]{\\textbf{a}\\\\{b}}" = "\\textbf{a}\\newline {b}",
+        "\\makecell[l]{\\{a\\\\b}" = "\\{a\\newline b",
+        "\\makecell[l]{$x^2$ (a.b)\\\\c|d*}" = "$x^2$ (a.b)\\newline c|d*",
+        "x \\makecell[l]{a\\\\b}" = "x a\\newline b",
+        "\\makecell[l]{a\\\\b} \\textit{y}" = "a\\newline b \\textit{y}",
+        "\\textbf{\\makecell[l]{a\\\\b}}" = "\\textbf{a\\newline b}",
+        "\\makecell[l]{a\\\\b} \\makecell[c]{c\\\\d}" =
+            "a\\newline b c\\newline d",
+        "p\\\\q \\makecell[l]{a}" = "p\\\\q a"
+    )
+    for (cell in names(cases)) {
+        expect_identical(latex_cell_with_width(cell), cases[[cell]])
+    }
+    expect_identical(latex_cell_with_width(linebreak("a\nb")), "a\\newline b")
+})
+
+test_that("LaTeX: width keeps other uses of makecell as written", {
+    cells <- c(
+        "\\makecell{a\\\\b}",
+        "\\makecell{\\textbf{a\\\\b}}",
+        "\\makecell*[l]{a\\\\b}",
+        "\\makecell[tl]{a\\\\b}",
+        "\\makecell[l]{a\\\\b"
+    )
+    for (cell in cells) {
+        expect_identical(latex_cell_with_width(cell), cell)
+    }
+})
+
+test_that("LaTeX: width and text styles keep the brackets of makecell cells", {
+    style <- function(x) {
+        paste0("\\cellcolor{yellow}{\\textcolor{red}{\\ttfamily{\\em{",
+               "\\textbf{", x, "}}}}}")
+    }
+    cases <- c(
+        "\\makecell{a\\\\b}" = "\\makecell{a\\\\b}",
+        "\\makecell[l]{a\\\\b} y" = "a\\newline b y"
+    )
+    for (cell in names(cases)) {
+        output <- latex_cell_with_width(
+            cell, bold = TRUE, italic = TRUE, monospace = TRUE,
+            color = "red", background = "yellow")
+        expect_identical(output, style(cases[[cell]]))
+    }
+})
