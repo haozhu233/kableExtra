@@ -217,20 +217,21 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
           new_kable_dt[i, columns[j]] <- ''
         }
       } else {
-        # We need to account for the cmidrules that
-        # are to the right of this column
+        span <- if (valign == "\\[t\\]") {
+          collapse_matrix_rev[i, j]
+        } else {
+          collapse_matrix[i, j]
+        }
+        # Account for cmidrules to the right of this column when shifting up.
         num_rows <- collapse_matrix[i, j]
         num_cols <- ncol(collapse_matrix) - j
-        if (all(num_rows > 0, num_cols > 0, valign != "\\[b\\]", latex_hline != "none")) {
-          vmove <- sum(rowSums(collapse_matrix[i - seq_len(num_rows-1), j + seq_len(num_cols), drop = FALSE]) > 0)
-          if(valign == "") {
-            vmove <- 0.5 * vmove
-          }
+        if (all(num_rows > 0, num_cols > 0, valign == "", latex_hline != "none")) {
+          vmove <- 0.5 * sum(rowSums(collapse_matrix[i - seq_len(num_rows - 1), j + seq_len(num_cols), drop = FALSE]) > 0)
         } else {
           vmove <- 0
         }
         new_kable_dt[i, columns[j]] <- collapse_new_dt_item(
-          x = kable_dt[i, columns[j]], span = collapse_matrix[i, j], width = column_width,
+          x = kable_dt[i, columns[j]], span = span, width = column_width,
           align = column_align, valign = valign,
           vmove = vmove, latex_hline = latex_hline
         )
@@ -340,18 +341,10 @@ collapse_new_dt_item <- function(x, span, width = NULL, align, valign,
                                  vmove = 0, latex_hline) {
   if (span == 0) return("")
   if (span == 1) return(x)
-  out <- paste0(
-    "\\\\multirow", valign, "\\{",
-    ifelse(
-      any(
-        valign != "\\[t\\]",
-        !latex_hline %in% c("none", "major", "linespace")
-      ),
-      -span,
-      -(span - 1)
-    ), "\\}\\{",
-    ifelse(is.null(width), "\\*", width),
-    "\\}",
+  # Only middle-aligned multirow cells shift up via vmove; top-aligned cells
+  # sit on the first row with positive span, and bottom-aligned cells sit on
+  # the last row without an upward offset.
+  vmove_str <- if (valign == "") {
     switch(
       latex_hline,
       "full" = paste0(
@@ -362,8 +355,18 @@ collapse_new_dt_item <- function(x, span, width = NULL, align, valign,
         "[", vmove,
         "\\\\dimexpr\\\\aboverulesep+\\\\belowrulesep+\\\\cmidrulewidth]"
       ),
-      paste0("[\\\\normalbaselineskip]")
-    ),
+      "[\\\\normalbaselineskip]"
+    )
+  } else {
+    ""
+  }
+  out <- paste0(
+    "\\\\multirow", valign, "\\{",
+    ifelse(valign == "\\[t\\]", span, -span),
+    "\\}\\{",
+    ifelse(is.null(width), "\\*", width),
+    "\\}",
+    vmove_str,
     "\\{",
     switch(align,
            "l" = "\\\\raggedright\\\\arraybackslash ",
