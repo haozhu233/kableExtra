@@ -508,19 +508,22 @@ replace_makecell_with_newline <- function(kable_input, table_info, column) {
   if (sum(rows_check_makecell) == 0) return(list(kable_input, table_info))
   rows_to_replace <- which(rows_check_makecell)
 
-  # Only unwrap `\makecell[x]{...}`. Cells with other uses of makecell are kept
-  # as is, so that their closing bracket is not removed.
-  makecell_start <- "\\\\\\\\makecell\\\\\\[.\\\\\\]\\\\\\{"
+  # Replace each `\makecell[x]{...}` by its content and keep the text around it.
+  # The recursive group matches balanced braces.
+  makecell <- "\\\\makecell\\[.\\](\\{((?:[^{}\\\\]++|\\\\.|(?1))*+)\\})"
+  unwrap <- function(x) {
+    content <- sub(makecell, "\\2", x, perl = TRUE)
+    gsub("\\\\", "\\newline ", content, fixed = TRUE)
+  }
   for (i in column) {
-    target_column <- contents_table[i, ]
-    for (j in which(str_detect(target_column, makecell_start))) {
-      contents_table[i, j] <- str_replace(
-        contents_table[i, j], makecell_start, "")
-      contents_table[i, j] <- str_replace(
-        contents_table[i, j], "\\\\\\}$", "")
-      contents_table[i, j] <- str_replace_all(
-        contents_table[i, j], "\\\\\\\\\\\\\\\\", "\\\\\\\\newline "
+    for (j in which(str_detect(contents_table[i, ], "makecell"))) {
+      cell <- gsub("\\\\(.)", "\\1", contents_table[i, j]) # undo regex_escape()
+      found <- gregexpr(makecell, cell, perl = TRUE)
+      if (found[[1]][1] == -1) next
+      regmatches(cell, found) <- list(
+        vapply(regmatches(cell, found)[[1]], unwrap, character(1))
       )
+      contents_table[i, j] <- regex_escape(cell, double_backslash = TRUE)
     }
   }
 
