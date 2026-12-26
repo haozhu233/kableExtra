@@ -1,5 +1,4 @@
-
-kableExtra 1.4.1.15
+kableExtra 1.4.1.16
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -21,6 +20,8 @@ been changed to be a simple duplicate of `cell_spec()` (#935).
 * `cell_spec()` now aligns HTML content across the table cell (#716).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* `collapse_rows()` can stack one selected grouping column in
+LaTeX tables (#293).
 * `column_spec()` did not handle vertical separators
 properly (#950).
 * `footnote()` did not handle multiple notes properly (#939).
