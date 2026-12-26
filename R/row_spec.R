@@ -112,13 +112,14 @@ row_spec_html <- function(kable_input, row, bold, italic, monospace,
       warning("No table body found")
     else {
       group_header_rows <- attr(kable_input, "group_header_rows")
+      body_rows <- xml_children(kable_tbody)
       if (!is.null(group_header_rows)) {
         row <- positions_corrector(row, group_header_rows,
-                                   length(xml_children(kable_tbody)))
+                                   length(body_rows))
       }
 
       for (j in row) {
-        target_row <- xml_child(kable_tbody, j)
+        target_row <- body_rows[[j]]
         for (i in 1:length(xml_children(target_row))) {
           target_cell <- xml_child(target_row, i)
           xml_cell_style(target_cell, bold, italic, monospace,
