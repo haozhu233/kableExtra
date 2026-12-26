@@ -163,10 +163,18 @@ spec_tooltip <- function(title, position = "right") {
 #' Possible values include `hover` (default), `click`, `focus` and `manual`.
 #' @param position How the tooltip should be positioned. Possible values are
 #' `right`(default), `top`, `bottom`, `left` & `auto`.
+#' @param delay Delay in milliseconds. A single non-negative number applies to
+#' both showing and hiding. Use a named list with `show` or `hide` entries
+#' to set the delays independently. The default, `NULL`, uses Bootstrap's
+#' default delay.
 #'
+#' @examples
+#' spec_popover("More information", delay = 350)
+#' popover <- spec_popover("More information", delay = list(show = 250, hide = 500))
+#' cell_spec("Hover here", format = "html", popover = popover)
 #' @export
 spec_popover <- function(content = NULL, title = NULL,
-                         trigger = "hover", position = "right") {
+                         trigger = "hover", position = "right", delay = NULL) {
   trigger <- match.arg(trigger, c("hover", "click", "focus", "manual"),
                        several.ok = TRUE)
   position <- match.arg(position, c("bottom", "top", "left", "right", "auto"),
@@ -187,9 +195,39 @@ spec_popover <- function(content = NULL, title = NULL,
   if (!is.null(title)) {
     popover_options_list['title'] <- title
   }
+  if (!is.null(delay)) {
+    delay_attr <- popover_delay_attr(delay)
+    popover_options <- paste0(
+      popover_options, ' data-delay="',
+      htmltools::htmlEscape(delay_attr, attribute = TRUE), '"'
+    )
+    popover_options_list[["data-delay"]] <- delay_attr
+  }
   class(popover_options) <- "ke_popover"
   attr(popover_options, 'list') <- popover_options_list
   return(popover_options)
+}
+
+popover_delay_attr <- function(delay) {
+  if (!is.list(delay)) delay <- list(show = delay, hide = delay)
+  keys <- names(delay)
+  valid_delay <- function(value) {
+    is.numeric(value) && !is.complex(value) && length(value) == 1L &&
+      is.finite(value) && value >= 0
+  }
+  if (!length(keys) || anyDuplicated(keys) ||
+      !all(keys %in% c("show", "hide")) ||
+      !all(vapply(delay, valid_delay, logical(1)))) {
+    stop(
+      "`delay` must be a non-negative number or a list with named show and/or hide delays.",
+      call. = FALSE
+    )
+  }
+  values <- vapply(
+    delay, format, character(1), digits = 17L, scientific = FALSE,
+    trim = TRUE, decimal.mark = "."
+  )
+  paste0("{", paste0('"', keys, '":', values, collapse = ","), "}")
 }
 
 #' Setup image path, size, etc
