@@ -25,6 +25,7 @@ properly (#934).
 properly (#950).
 * `footnote()` did not handle multiple notes properly (#939).
 * `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
+* LaTeX row striping preserves explicit cell backgrounds (#738).
 * `add_header_above()` adds grouped headers to continuation pages when
   called after `kable_styling(latex_options = "repeat_header")` (#868).
 
