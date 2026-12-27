@@ -13,6 +13,7 @@
 #' "top" is not default is that the multirow package on CRAN win-builder is
 #' not up to date.
 #' Only used when `row_group_label_position` is `identity`.
+#' See the section on wrapped cells for limitations in LaTeX.
 #' @param latex_hline Option controlling the behavior of adding hlines to table.
 #' Choose from `full`, `major`, `none`, `custom` and `linespace`.
 #' @param custom_latex_hline Numeric column positions whose collapsed rows will
@@ -37,6 +38,18 @@
 #' displayed incorrectly around pagebreak. This option forces groups to cut
 #' before the end of a page. If you have a group that is longer than 1 page,
 #' you need to turn off this option.
+#'
+#' @section Wrapped cells in LaTeX:
+#' `valign` has three limitations if the cells of a LaTeX table wrap onto
+#' several lines, for example with `kable_styling(full_width = TRUE)` or with
+#' `width` in [column_spec()].
+#'
+#' * `middle` assumes that all rows have the same height. The label is not
+#'   centered if the heights differ.
+#' * `bottom` aligns the label with the first line of the last row. Set
+#'   `latex_valign = "b"` in [column_spec()] to align it with the last line.
+#' * A `top` label can extend into the next rows. The background color of these
+#'   rows can cover it.
 #'
 #' @examples
 #' \dontrun{
