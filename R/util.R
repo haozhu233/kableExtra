@@ -120,8 +120,10 @@ regex_unescape <- function(x) {
 }
 
 as_kable_xml <- function(bodynode) {
-  out <- structure(as.character(bodynode),
-                   format = "html", class = "knitr_kable")
+  out <- as.character(bodynode)
+  # There can be other HTML before or after the table
+  if (length(out) > 1) out <- paste(trimws(out), collapse = "\n")
+  out <- structure(out, format = "html", class = "knitr_kable")
   return(out)
 }
 

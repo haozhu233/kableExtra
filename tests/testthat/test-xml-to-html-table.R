@@ -66,3 +66,20 @@ test_that("collapse_rows counts displayed row names as a physical column", {
   expect_identical(xml2::xml_text(spans, trim = TRUE), c("Age", "Cost"))
   expect_identical(xml2::xml_attr(spans, "rowspan"), c("2", "2"))
 })
+
+test_that("HTML before and after the table stays through several functions", {
+  tab <- kbl(data.frame(x = "a"), format = "html")
+  tab[1] <- paste0("<p>before</p>", tab, "<p>after</p>")
+  expect_match(row_spec(tab, 1), "^<p>before</p>\n<table>.*</table>\n<p>after</p>$")
+
+  output <- tab |>
+    kable_styling() |>
+    pack_rows("group", 1, 1) |>
+    column_spec(1, bold = TRUE) |>
+    scroll_box(width = "20em")
+  expect_length(output, 1)
+
+  box <- xml2::xml_find_all(xml2::read_html(as.character(output)), "//body/*")
+  expect_length(box, 1)
+  expect_identical(xml2::xml_name(xml2::xml_children(box)), c("p", "table", "p"))
+})
