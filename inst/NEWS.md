@@ -1,4 +1,4 @@
-kableExtra 1.4.1.11
+kableExtra 1.4.1.17
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -17,9 +17,20 @@ unescaped HTML group labels (#814).
 did not escape all backslashes (#931).
 * `text_spec()` did not handle `escape` properly.  It has 
 been changed to be a simple duplicate of `cell_spec()` (#935).
+* `cell_spec()` now aligns HTML content across the table cell (#716).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* `collapse_rows()` can stack one selected grouping column in
+LaTeX tables (#293).
+* `column_spec()` did not handle vertical separators
+properly (#950).
 * `footnote()` did not handle multiple notes properly (#939).
+* `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
+* `add_header_above()` adds grouped headers to continuation pages when
+  called after `kable_styling(latex_options = "repeat_header")` (#868).
+* `column_spec(width = x)` caused `\makecell{...}` to 
+fail in LaTeX tables (#951).
+
 * HTML footnotes span the table and stay left-aligned after
   `pack_rows()`, including in Quarto output (#880).
 

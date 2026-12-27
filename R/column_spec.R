@@ -57,6 +57,12 @@
 #' customize the column specification.  Because of the way it is handled
 #' internally, any backslashes must be escaped.
 #'
+#' In LaTeX tables, `width`, `border_left`, `border_right` and
+#' `latex_column_spec` change the column specification.  This supports a `vline`
+#' (see [kbl()]) that is empty (`""`) or consists of `|` characters only, such
+#' as `"|"` or `"||"`; the rules between the columns are kept.  With any other
+#' `vline`, such as `":"` or `"@{}"`, the column specification is not changed.
+#'
 #' @examples
 #' \dontrun{
 #' x <- knitr::kable(head(mtcars), "html")
@@ -359,9 +365,15 @@ column_spec_latex <- function(kable_input, column, width,
     message("Usually it is recommended to use column_spec before collapse_rows,",
             " especially in LaTeX, to get a desired result. ")
   }
-  align_collapse <- ifelse(table_info$booktabs | !is.null(table_info$xtable),
-                           "", "\\|")
-  kable_align_old <- paste(table_info$align_vector, collapse = align_collapse)
+  # Capture the rules between columns from the preamble. knitr allows
+  # vline to override the booktabs default, and tabularx adds a width.
+  out <- solve_enc(kable_input)
+  align_pattern <- paste0(
+    "(\\\\begin\\{", table_info$tabular, "\\}[^{]*(?:\\{[^{}]*\\})?\\{)",
+    paste(table_info$align_vector, collapse = "(\\|*)"), "\\}"
+  )
+  matches <- regmatches(out, regexec(align_pattern, out, perl = TRUE))[[1]]
+  rules <- c(matches[-c(1, 2)], "")
 
   table_info$align_vector[column] <- unlist(lapply(
     table_info$align_vector_origin[column],
@@ -371,12 +383,8 @@ column_spec_latex <- function(kable_input, column, width,
     }
   ))
 
-  kable_align_new <- paste(table_info$align_vector, collapse = align_collapse)
-
-  out <- sub(paste0("\\{", kable_align_old, "\\}"),
-             paste0("\\{", kable_align_new, "\\}"),
-             solve_enc(kable_input),
-             perl = T)
+  kable_align_new <- paste0(table_info$align_vector, rules, collapse = "")
+  out <- sub(align_pattern, paste0("\\1", kable_align_new, "}"), out, perl = TRUE)
 
   if (!is.null(width)) {
     fix_newline <- replace_makecell_with_newline(out, table_info, column)
@@ -508,16 +516,22 @@ replace_makecell_with_newline <- function(kable_input, table_info, column) {
   if (sum(rows_check_makecell) == 0) return(list(kable_input, table_info))
   rows_to_replace <- which(rows_check_makecell)
 
+  # Replace each `\makecell[x]{...}` by its content and keep the text around it.
+  # The recursive group matches balanced braces.
+  makecell <- "\\\\makecell\\[.\\](\\{((?:[^{}\\\\]++|\\\\.|(?1))*+)\\})"
+  unwrap <- function(x) {
+    content <- sub(makecell, "\\2", x, perl = TRUE)
+    gsub("\\\\", "\\newline ", content, fixed = TRUE)
+  }
   for (i in column) {
-    target_column <- contents_table[i, ]
-    for (j in which(str_detect(target_column, "\\\\\\\\makecell"))) {
-      contents_table[i, j] <- str_replace(
-        contents_table[i, j], "\\\\\\\\makecell\\\\\\[.\\\\\\]\\\\\\{", "")
-      contents_table[i, j] <- str_replace(
-        contents_table[i, j], "\\\\\\}$", "")
-      contents_table[i, j] <- str_replace_all(
-        contents_table[i, j], "\\\\\\\\\\\\\\\\", "\\\\\\\\newline "
+    for (j in which(str_detect(contents_table[i, ], "makecell"))) {
+      cell <- gsub("\\\\(.)", "\\1", contents_table[i, j]) # undo regex_escape()
+      found <- gregexpr(makecell, cell, perl = TRUE)
+      if (found[[1]][1] == -1) next
+      regmatches(cell, found) <- list(
+        vapply(regmatches(cell, found)[[1]], unwrap, character(1))
       )
+      contents_table[i, j] <- regex_escape(cell, double_backslash = TRUE)
     }
   }
 
