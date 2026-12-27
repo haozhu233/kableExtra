@@ -1,8 +1,10 @@
-kableExtra 1.4.1.8
+kableExtra 1.4.1.17
 --------------------------------------------------------------------------------
 
 Bug Fixes:
 
+* `collapse_rows()` now uses the displayed column positions when an HTML
+table has blank header cells (#832).
 * `collapse_rows()` and `kable_styling()` did not work 
 together properly (#921).
 * `column_spec(image= ...)` could fail to display the image (#926).
@@ -15,8 +17,24 @@ unescaped HTML group labels (#814).
 did not escape all backslashes (#931).
 * `text_spec()` did not handle `escape` properly.  It has 
 been changed to be a simple duplicate of `cell_spec()` (#935).
+* `cell_spec()` now aligns HTML content across the table cell (#716).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* `collapse_rows()` can stack one selected grouping column in
+LaTeX tables (#293).
+* `column_spec()` did not handle vertical separators
+properly (#950).
+* `footnote()` did not handle multiple notes properly (#939).
+* `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
+* `add_header_above()` adds grouped headers to continuation pages when
+  called after `kable_styling(latex_options = "repeat_header")` (#868).
+* `column_spec(width = x)` caused `\makecell{...}` to 
+fail in LaTeX tables (#951).
+
+
+New Features:
+
+* Added `latex_keep_linesep` argument to `pack_rows()` (#937).
 * LaTeX `pack_rows()` and `add_indent()` now target whole rows when
 an earlier row ends with the same text (#654, #703).
 

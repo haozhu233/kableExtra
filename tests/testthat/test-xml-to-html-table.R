@@ -28,3 +28,41 @@ for (test_case in list(
   returned_table[] <- lapply(returned_table, as.numeric)
   testthat::expect_equal(returned_table,expected_table, ignore_attr = TRUE)
 }
+
+test_that("collapse_rows keeps a blank first header in the column positions", {
+  data <- data.frame(
+    variable = c("Age", "Age", "Cost", "Cost"),
+    statistic = rep(c("Mean", "Median"), 2),
+    estimate = 1:4
+  )
+  tab <- kbl(data, format = "html", col.names = c("", "", "Overall")) |>
+    collapse_rows(columns = 1L)
+  doc <- xml2::read_html(as.character(tab))
+  spans <- xml2::xml_find_all(doc, "//tbody/tr/td[1][@rowspan]")
+
+  expect_identical(xml2::xml_text(spans, trim = TRUE), c("Age", "Cost"))
+  expect_identical(xml2::xml_attr(spans, "rowspan"), c("2", "2"))
+  cells <- xml2::xml_find_all(doc, "//tbody/tr[position() mod 2 = 0]/td[1]")
+  expect_identical(xml2::xml_text(cells, trim = TRUE), rep("Median", 2))
+})
+
+test_that("collapse_rows counts displayed row names as a physical column", {
+  row_names <- paste("Observation", 1:4)
+  data <- data.frame(
+    variable = c("Age", "Age", "Cost", "Cost"),
+    estimate = 1:4,
+    row.names = row_names
+  )
+  tab <- kbl(data, format = "html", row.names = TRUE)
+  row_name_result <- collapse_rows(tab, columns = 1L)
+  data_result <- collapse_rows(tab, columns = 2L)
+  row_name_doc <- xml2::read_html(as.character(row_name_result))
+  data_doc <- xml2::read_html(as.character(data_result))
+
+  expect_length(xml2::xml_find_all(row_name_doc, "//tbody/tr/td[@rowspan]"), 0L)
+  name_cells <- xml2::xml_find_all(data_doc, "//tbody/tr/td[1]")
+  expect_identical(xml2::xml_text(name_cells, trim = TRUE), row_names)
+  spans <- xml2::xml_find_all(data_doc, "//tbody/tr/td[2][@rowspan]")
+  expect_identical(xml2::xml_text(spans, trim = TRUE), c("Age", "Cost"))
+  expect_identical(xml2::xml_attr(spans, "rowspan"), c("2", "2"))
+})

@@ -1,3 +1,18 @@
+test_that("Issue #598: column widths preserve explicit LaTeX vertical rules", {
+  df <- data.frame(a = 1:3, b = 1:3, c = 1:3)
+  wide <- ">{\\raggedleft\\arraybackslash}p{3cm}"
+
+  tab <- knitr::kable(df, "latex", vline = "", caption = "rrr")
+  out <- column_spec(tab, 1:3, width = "3cm")
+  expect_match(out, "\\caption{rrr}", fixed = TRUE)
+  expect_match(out, paste0("{", strrep(wide, 3), "}"), fixed = TRUE)
+
+  tab <- knitr::kable(df, "latex", booktabs = TRUE, vline = "||")
+  out <- column_spec(tab, 1, width = "3cm")
+  out <- column_spec(out, 3, width = "3cm")
+  expect_match(out, paste0("{", wide, "||r||", wide, "}"), fixed = TRUE)
+})
+
 test_that("Issue #887: multiple escapes", {
   expect_snapshot(
     kbl(x = head(mtcars), format = "latex") %>%
@@ -25,6 +40,48 @@ test_that("Issue #861:  pack_rows with tabularx", {
   )
 }
 )
+
+test_that("Issue #849: kbl uses tab.cap when caption is omitted", {
+  knit_table <- function(code, tab_cap = "'Chunk caption'") {
+    knitr::knit(
+      text = c(
+        paste0("```{r table-cap, echo = FALSE, results = 'asis', tab.cap = ", tab_cap, "}"),
+        code,
+        "```"
+      ),
+      envir = new.env(),
+      quiet = TRUE
+    )
+  }
+
+  html <- knit_table("kableExtra::kbl(data.frame(x = 1), format = 'html')")
+  expect_match(html, "<caption>Chunk caption</caption>", fixed = TRUE)
+
+  latex <- knit_table("kableExtra::kbl(data.frame(x = 1), format = 'latex')")
+  expect_match(latex, "\\caption{\\label{tab:table-cap}Chunk caption}", fixed = TRUE)
+
+  grouped <- knit_table(
+    "kableExtra::kbl(list(data.frame(x = 1), data.frame(y = 2)), format = 'latex')"
+  )
+  floats <- regmatches(grouped, gregexpr("\\begin{table}", grouped, fixed = TRUE))
+  expect_length(floats[[1]], 1L)
+  expect_match(grouped, "\\caption{\\label{tab:table-cap}Chunk caption}", fixed = TRUE)
+
+  no_caption <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'latex')", tab_cap = "NA"
+  )
+  expect_false(any(grepl("\\begin{table}", no_caption, fixed = TRUE)))
+
+  explicit <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'html', caption = 'Explicit')"
+  )
+  expect_match(explicit, "<caption>Explicit</caption>", fixed = TRUE)
+
+  suppressed <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'html', caption = NULL)"
+  )
+  expect_false(any(grepl("<caption>", suppressed, fixed = TRUE)))
+})
 
 test_that("Issue #836:  latex allowed in add_header_above", {
   expect_snapshot(
@@ -194,6 +251,38 @@ expect_s3_class(tab, "kableExtra")
 #     column_spec(1, width = "40em", include_thead = FALSE)
 # expect_s3_class(tab, "kableExtra")
 
+test_that("Issue #637: repeated threeparttable footnotes share their environment", {
+  cases <- list(
+    list(longtable = FALSE, every_page = FALSE, notes = "tablenotes"),
+    list(longtable = TRUE, every_page = FALSE, notes = "TableNotes"),
+    list(longtable = TRUE, every_page = TRUE, notes = "TableNotes")
+  )
+  for (case in cases) {
+    table <- kbl(
+      data.frame(x = 1:2), "latex", booktabs = TRUE,
+      longtable = case$longtable
+    )
+    first <- footnote(
+      table, general = "First note", general_title = "",
+      threeparttable = TRUE, show_every_page = case$every_page
+    )
+    second <- footnote(
+      first, general = "Second note, 50% & enough", general_title = "",
+      threeparttable = TRUE, show_every_page = case$every_page
+    )
+
+    closing <- paste0("\\end{", case$notes, "}")
+    first_note <- paste0("\\item First note\n", closing)
+    expect_match(as.character(first), first_note, fixed = TRUE)
+    expected <- sub(
+      first_note,
+      paste0("\\item First note\n\\item Second note, 50\\% \\& enough\n", closing),
+      as.character(first), fixed = TRUE
+    )
+    expect_identical(as.character(second), expected)
+    expect_identical(attr(second, "kable_meta"), attr(first, "kable_meta"))
+  }
+})
 
 test_that("LaTeX pack_rows and indentation match whole rows", {
   table <- kbl(data.frame(a = c("Fred", ""), b = 1, c = 4),
