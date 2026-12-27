@@ -262,7 +262,8 @@ latex_new_row_builder <- function(target_row, table_info,
                                   underline, strikeout,
                                   color, background, align, font_size, angle,
                                   hline_after, extra_latex_after) {
-  new_row <- latex_row_cells(target_row)
+  mc_parts <- lapply(latex_row_cells(target_row)[[1]], unwrap_multicolumn_latex)
+  new_row <- list(vapply(mc_parts, `[[`, character(1), "inner"))
   if (bold) {
     new_row <- lapply(new_row, function(x) {
       paste0("\\\\textbf\\{", x, "\\}")
@@ -318,6 +319,12 @@ latex_new_row_builder <- function(target_row, table_info,
              as.numeric(font_size) + 2,
              "\\}\\\\selectfont ", x, "\\\\endgroup")})
   }
+  if (!is.null(angle)) {
+    new_row <- lapply(new_row, function(x) {
+      paste0("\\\\rotatebox\\{", angle, "\\}\\{", x, "\\}")
+    })
+  }
+
   if (!is.null(align)) {
     if (!is.null(table_info$column_width)) {
       p_align <- switch(align,
@@ -331,15 +338,14 @@ latex_new_row_builder <- function(target_row, table_info,
                                    table_info$column_width[[i]], "\\}")
       }
     }
+    colspans <- vapply(mc_parts, `[[`, character(1), "colspan")
     new_row <- lapply(new_row, function(x) {
-      paste0("\\\\multicolumn\\{1\\}\\{", align, "\\}\\{", x, "\\}")
+      paste0("\\\\multicolumn", colspans, "\\{", align, "\\}\\{", x, "\\}")
     })
-  }
-
-  if (!is.null(angle)) {
-    new_row <- lapply(new_row, function(x) {
-      paste0("\\\\rotatebox\\{", angle, "\\}\\{", x, "\\}")
-    })
+  } else {
+    prefixes <- vapply(mc_parts, `[[`, character(1), "prefix")
+    suffixes <- vapply(mc_parts, `[[`, character(1), "suffix")
+    new_row <- lapply(new_row, function(x) paste0(prefixes, x, suffixes))
   }
 
   new_row <- paste(unlist(new_row), collapse = " & ")

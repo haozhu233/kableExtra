@@ -379,3 +379,97 @@ test_that("Issue #576: string font_size in html", {
             cat()
     )
 })
+
+test_that("Issue #634: striped rows and row_spec wrap inside \\multicolumn", {
+    cs_dt <- mtcars[1:4, 1:2]
+    cs_dt$mpg <- cell_spec(cs_dt$mpg, format = "latex", align = "c")
+    striped <- kbl(cs_dt, format = "latex", escape = FALSE) |>
+        kable_styling(latex_options = "striped", stripe_color = "gray!6")
+    expect_match(
+        striped,
+        "\\cellcolor{gray!6}{Mazda RX4} & \\multicolumn{1}{c}{\\cellcolor{gray!6}{21}} & \\cellcolor{gray!6}{6}\\\\",
+        fixed = TRUE
+    )
+    expect_match(striped, "Mazda RX4 Wag & \\multicolumn{1}{c}{21} & 6\\\\", fixed = TRUE)
+
+    styled_row <- kbl(cs_dt, format = "latex", escape = FALSE) |>
+        row_spec(1, bold = TRUE, background = "gray!6") |>
+        row_spec(2, angle = 45)
+    expect_match(
+        styled_row,
+        "\\multicolumn{1}{c}{\\cellcolor{gray!6}{\\textbf{21}}}",
+        fixed = TRUE
+    )
+    expect_match(styled_row, "\\multicolumn{1}{c}{\\rotatebox{45}{21}}", fixed = TRUE)
+
+    bg_cs <- mtcars[1:2, 1:2]
+    bg_cs$mpg <- cell_spec(bg_cs$mpg, format = "latex", align = "c", background = "pink")
+    bg_striped <- kbl(bg_cs, format = "latex", escape = FALSE) |>
+        kable_styling(latex_options = "striped")
+    expect_match(
+        bg_striped,
+        "\\multicolumn{1}{c}{\\cellcolor{gray!10}{21}}",
+        fixed = TRUE
+    )
+
+    realigned <- kbl(mtcars[1:2, 1:2], format = "latex") |>
+        row_spec(1, align = "c") |>
+        kable_styling(latex_options = "striped") |>
+        row_spec(1, align = "r")
+    expect_match(
+        realigned,
+        "\\multicolumn{1}{r}{\\cellcolor{gray!10}{21}}",
+        fixed = TRUE
+    )
+
+    dup_dt <- mtcars[1:4, 1:2]
+    dup_dt$cyl <- cell_spec(dup_dt$cyl, format = "latex", align = "c")
+    dup_striped <- kbl(dup_dt, format = "latex", escape = FALSE, row.names = FALSE) |>
+        kable_styling(latex_options = "striped")
+    expect_match(
+        dup_striped,
+        "\\cellcolor{gray!10}{21.0} & \\multicolumn{1}{c}{\\cellcolor{gray!10}{\\vphantom{1} 6}}\\\\",
+        fixed = TRUE
+    )
+    expect_match(dup_striped, "\n21.0 & \\multicolumn{1}{c}{6}\\\\", fixed = TRUE)
+
+    dup_striped_2 <- kbl(dup_dt, format = "latex", escape = FALSE, row.names = FALSE) |>
+        kable_styling(latex_options = "striped", stripe_index = 2)
+    expect_match(dup_striped_2, "\n21.0 & \\multicolumn{1}{c}{\\vphantom{1} 6}\\\\", fixed = TRUE)
+    expect_match(
+        dup_striped_2,
+        "\\cellcolor{gray!10}{21.0} & \\multicolumn{1}{c}{\\cellcolor{gray!10}{6}}\\\\",
+        fixed = TRUE
+    )
+
+    one_col_dup <- data.frame(a = cell_spec(c("x", "x", "y"), format = "latex", align = "c"))
+    one_col_striped <- kbl(one_col_dup, format = "latex", escape = FALSE, row.names = FALSE) |>
+        kable_styling(latex_options = "striped", stripe_index = 2)
+    expect_match(one_col_striped, "\n\\multicolumn{1}{c}{\\vphantom{1} x}\\\\", fixed = TRUE)
+    expect_match(
+        one_col_striped,
+        "\n\\multicolumn{1}{c}{\\cellcolor{gray!10}{x}}\\\\",
+        fixed = TRUE
+    )
+
+    span_tbl <- structure(
+        paste(
+            "\\begin{tabular}{lll}",
+            "\\hline",
+            "a & b & c\\\\",
+            "\\hline",
+            "x & \\multicolumn{2}{c}{wide}\\\\",
+            "\\hline",
+            "\\end{tabular}",
+            sep = "\n"
+        ),
+        format = "latex",
+        class = "knitr_kable"
+    )
+    span_realigned <- row_spec(span_tbl, 1, align = "r")
+    expect_match(
+        span_realigned,
+        "\\multicolumn{1}{r}{x} & \\multicolumn{2}{r}{wide}\\\\",
+        fixed = TRUE
+    )
+})

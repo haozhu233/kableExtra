@@ -250,6 +250,28 @@ latex_pkg_list <- function(xelatex = FALSE) {
   ))
 }
 
+unwrap_multicolumn_latex <- function(x) {
+  raw <- gsub("\\\\(.)", "\\1", x)
+  # Group 1 is the DEFINE helper `grp`; prefix, colspan, inner, and suffix are
+  # groups 2-5 (parts[3:6]).
+  mc_pattern <- paste0(
+    "(?(DEFINE)(?<grp>\\{(?:[^{}\\\\]++|\\\\.|(?&grp))*+\\}))",
+    "^([ \\t]*\\\\multicolumn[ \\t]*((?&grp))[ \\t]*(?&grp)[ \\t]*\\{)",
+    "((?:[^{}\\\\]++|\\\\.|(?&grp))*+)",
+    "(\\}[ \\t]*)$"
+  )
+  parts <- regmatches(raw, regexec(mc_pattern, raw, perl = TRUE))[[1]]
+  if (length(parts) == 0L) {
+    return(list(prefix = "", colspan = "\\{1\\}", inner = x, suffix = ""))
+  }
+  list(
+    prefix = regex_escape(parts[3], double_backslash = TRUE),
+    colspan = regex_escape(parts[4], double_backslash = TRUE),
+    inner = regex_escape(parts[5], double_backslash = TRUE),
+    suffix = regex_escape(parts[6], double_backslash = TRUE)
+  )
+}
+
 # Fix duplicated rows in LaTeX tables
 fix_duplicated_rows_latex <- function(kable_input, table_info) {
   # Since sub/string_replace start from beginning, we count unique value from
@@ -260,10 +282,20 @@ fix_duplicated_rows_latex <- function(kable_input, table_info) {
   for (i in which(dup_index != 1)) {
     dup_row <- table_info$contents[i]
     empty_times <- dup_index[i] - 1
-    # insert empty_times before last non whitespace characters
-    new_row <- str_replace(
-      dup_row, "(?<=\\s)([\\S]+[\\s]*)$",
-      paste0("\\\\\\\\vphantom\\\\{", empty_times, "\\\\} \\1"))
+    cells <- latex_row_cells(dup_row)[[1]]
+    last_idx <- length(cells)
+    mc <- unwrap_multicolumn_latex(cells[last_idx])
+    if (nzchar(mc$prefix)) {
+      cells[last_idx] <- paste0(
+        mc$prefix, "\\\\vphantom\\{", empty_times, "\\} ", mc$inner, mc$suffix
+      )
+      new_row <- paste(cells, collapse = " & ")
+    } else {
+      # insert empty_times before last non whitespace characters
+      new_row <- str_replace(
+        dup_row, "(?<=\\s)([\\S]+[\\s]*)$",
+        paste0("\\\\\\\\vphantom\\\\{", empty_times, "\\\\} \\1"))
+    }
     suffix_regexp <- if (grepl("[^ \\t]", dup_row, perl = TRUE)) {
       latex_row_suffix_regexp
     } else {
