@@ -250,6 +250,52 @@ test_that("LaTeX: handle trailing horizontal rules after row terminators", {
     )
 })
 
+test_that("LaTeX: stripe whole rows containing literal newlines", {
+    data <- data.frame(id = 1:3, value = rep("first\nlast", 3))
+    for (long in c(FALSE, TRUE)) {
+        table <- kbl(
+            data, format = "latex", booktabs = TRUE, linesep = "",
+            longtable = long, caption = "Multiline rows"
+        )
+        styled <- kable_styling(table, latex_options = "striped") |>
+            column_spec(1, width = "1cm") |>
+            column_spec(2, width = "3cm")
+
+        expect_match(styled, "\\caption{Multiline rows}", fixed = TRUE)
+        expect_match(
+            styled, "\\cellcolor{gray!10}{1} & \\cellcolor{gray!10}{first\nlast}",
+            fixed = TRUE
+        )
+        expect_match(styled, "\n2 & first\nlast", fixed = TRUE)
+        expect_match(
+            styled, "\\cellcolor{gray!10}{3} & \\cellcolor{gray!10}{first\nlast}",
+            fixed = TRUE
+        )
+    }
+})
+
+test_that("LaTeX: keep all lines of an unterminated final row", {
+    tex <- paste(
+        "\\begin{tabular}{ll}",
+        "\\toprule",
+        "x & y\\\\",
+        "\\midrule",
+        "a & one\\\\",
+        "b & first",
+        "",
+        "last\\bottomrule",
+        "\\end{tabular}",
+        sep = "\r\n"
+    )
+    table <- structure(tex, format = "latex", class = "knitr_kable")
+
+    output <- row_spec(table, 2, bold = TRUE)
+    expect_match(
+        output, "\r\n\\textbf{b} & \\textbf{first\r\n\r\nlast}\\bottomrule\r\n",
+        fixed = TRUE
+    )
+})
+
 test_that("LaTeX: handle missing final row terminator", {
     tex <- paste(
         "\\begin{tabular}{ll}",
@@ -378,4 +424,24 @@ test_that("Issue #576: string font_size in html", {
             row_spec(3, font_size = "xx-large") |>
             cat()
     )
+})
+test_that("pack_rows keeps each multiline LaTeX cell inside its row", {
+  sparks <- sprintf(
+    "\\begin{sparkline}{5}\n\\spark 0 0 1 %s /\n\\end{sparkline}",
+    c("0.2", "0.4", "0.6", "0.8")
+  )
+  data <- data.frame(label = LETTERS[1:4], sparkline = sparks)
+  output <- kbl(data, "latex", booktabs = TRUE, escape = FALSE) |>
+    pack_rows("Lorem", 1, 2) |>
+    pack_rows("Ipsum", 3, 4) |>
+    as.character()
+
+  expect_true(all(vapply(sparks, grepl, logical(1), x = output, fixed = TRUE)))
+  markers <- c("Lorem", "\\hspace{1em}A &", "\\hspace{1em}B &",
+               "Ipsum", "\\hspace{1em}C &", "\\hspace{1em}D &")
+  positions <- vapply(markers, function(marker) {
+    as.integer(regexpr(marker, output, fixed = TRUE))
+  }, integer(1))
+  expect_true(all(positions > 0L))
+  expect_true(all(diff(positions) > 0L))
 })
