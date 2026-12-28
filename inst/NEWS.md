@@ -11,7 +11,7 @@ together properly (#921).
 * `column_spec()` produced invalid LaTeX when the default
 decimal separator was a comma (#925).
 * `pack_rows()` now accepts named HTML entities such as `&alpha;` in
-unescaped HTML group labels (#814).
+unescaped HTML group labels (#814, #959).
 * `row_spec()` sometimes falsely recognized row terminators (#924).
 * The experimental function `kableExtra:::md_table_to_kable()`
 did not escape all backslashes (#931).
