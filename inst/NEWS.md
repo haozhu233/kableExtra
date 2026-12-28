@@ -32,6 +32,11 @@ properly (#950).
 fail in LaTeX tables (#951).
 * Handling of wrapped text in tables with
 `collapse_rows()` was inconsistent (#955).
+* LaTeX code containing whitespace in data could 
+sometimes be modified incorrectly, leading to
+LaTeX errors (#956).
+* `repeat_header()` sometimes left a stray asterisk
+at the end of a table (#952).
 
 
 New Features:
