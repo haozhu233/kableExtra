@@ -155,3 +155,22 @@ test_that("LaTeX: width and text styles keep the brackets of makecell cells", {
         expect_identical(output, style(cases[[cell]]))
     }
 })
+
+test_that("LaTeX: rows with a link or an image can still be styled", {
+    table <- kbl(data.frame(x = "a", y = "b"), format = "latex")
+
+    url <- "https://example.org/~me/a_b?q=f(x)+y"
+    output <- table |>
+        column_spec(1, link = url) |>
+        column_spec(2, bold = TRUE)
+    expect_match(output, paste0("\\href{", url, "}{a} & \\textbf{b}"),
+                 fixed = TRUE)
+
+    path <- "plots (1)/a+b.png"
+    for (image in list(path, spec_image(path, width = 100, height = 100))) {
+        output <- table |>
+            column_spec(1, image = image) |>
+            column_spec(2, bold = TRUE)
+        expect_match(output, paste0("{", path, "} & \\textbf{b}"), fixed = TRUE)
+    }
+})

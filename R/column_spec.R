@@ -588,8 +588,8 @@ latex_cell_builder <- function(target_row, column, table_info,
   }
 
   if (!is.null(link)) {
-    new_row[column] <- paste0("\\\\href\\{", escape_latex(link), "\\}\\{",
-                              new_row[column], "\\}")
+    new_row[column] <- paste0("\\\\href\\{", regex_escape(link, TRUE),
+                              "\\}\\{", new_row[column], "\\}")
   }
 
   if (!is.null(image) && (length(image) > 1 || !is.null(image[[1]]))) {
@@ -609,7 +609,7 @@ latex_cell_builder <- function(target_row, column, table_info,
         # '\\\\raisebox\\{-\\\\totalheight\\}\\{\\\\includegraphics\\[width=',
         width_inches, 'in, height=',
         height_inches, 'in\\]\\{',
-        image$path,
+        regex_escape(image$path, TRUE),
         '\\}'
         # '\\}\\}'
         )
@@ -618,7 +618,7 @@ latex_cell_builder <- function(target_row, column, table_info,
         new_row[column] <- paste0(
           new_row[column],
           '\\\\includegraphics\\{',
-          image, '\\}'
+          regex_escape(image, TRUE), '\\}'
         )
       }
     }
