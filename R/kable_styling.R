@@ -56,10 +56,11 @@
 #' could be supported in self-defined environments.
 #' @param protect_latex If `TRUE`, LaTeX code embedded between dollar signs
 #' will be protected from HTML escaping.
-#' @param table.envir LaTeX floating table environment. `kable_style` will put
-#' a plain no-caption table in a `table` environment in order to center the
-#' table. You can specify this option to things like `table*` or `float*` based
-#'  on your need.
+#' @param table.envir LaTeX floating environment to use when styling adds a
+#' table float. For example, use `table*` for a two-column float.
+#' When `full_width = TRUE`, a single-page table without a caption has no
+#' float by default. To add one, pass `table.envir = "table"` to [kbl()]
+#' before calling `kable_styling()`.
 #' @param fixed_thead HTML table option so table header row is fixed at top.
 #' Values can be either T/F or `list(enabled = T/F, background = "anycolor")`.
 #' @param htmltable_class Options to use the in-house lightable themes.

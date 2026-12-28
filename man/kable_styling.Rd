@@ -92,10 +92,11 @@ could be supported in self-defined environments.}
 \item{protect_latex}{If \code{TRUE}, LaTeX code embedded between dollar signs
 will be protected from HTML escaping.}
 
-\item{table.envir}{LaTeX floating table environment. \code{kable_style} will put
-a plain no-caption table in a \code{table} environment in order to center the
-table. You can specify this option to things like \verb{table*} or \verb{float*} based
-on your need.}
+\item{table.envir}{LaTeX floating environment to use when styling adds a
+table float. For example, use \verb{table*} for a two-column float.
+When \code{full_width = TRUE}, a single-page table without a caption has no
+float by default. To add one, pass \code{table.envir = "table"} to \code{\link[=kbl]{kbl()}}
+before calling \code{kable_styling()}.}
 
 \item{fixed_thead}{HTML table option so table header row is fixed at top.
 Values can be either T/F or \code{list(enabled = T/F, background = "anycolor")}.}
