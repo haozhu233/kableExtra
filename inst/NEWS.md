@@ -1,4 +1,4 @@
-kableExtra 1.4.1.19
+kableExtra 1.4.1.20
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -30,6 +30,8 @@ properly (#950).
   called after `kable_styling(latex_options = "repeat_header")` (#868).
 * `column_spec(width = x)` caused `\makecell{...}` to 
 fail in LaTeX tables (#951).
+* Handling of wrapped text in tables with
+`collapse_rows()` was inconsistent (#955).
 * LaTeX code containing whitespace in data could 
 sometimes be modified incorrectly, leading to
 LaTeX errors (#956).
