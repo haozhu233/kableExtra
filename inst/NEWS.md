@@ -1,4 +1,4 @@
-kableExtra 1.4.1.20
+kableExtra 1.4.1.21
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -37,6 +37,7 @@ sometimes be modified incorrectly, leading to
 LaTeX errors (#956).
 * `repeat_header()` sometimes left a stray asterisk
 at the end of a table (#952).
+* `column_spec()` could fail to apply changes when an earlier column contained special characters (#958).
 
 
 New Features:
