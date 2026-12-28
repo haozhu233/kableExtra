@@ -30,9 +30,14 @@ properly (#950).
   called after `kable_styling(latex_options = "repeat_header")` (#868).
 * `column_spec(width = x)` caused `\makecell{...}` to 
 fail in LaTeX tables (#951).
+* Handling of wrapped text in tables with
+`collapse_rows()` was inconsistent (#955).
 * LaTeX code containing whitespace in data could 
 sometimes be modified incorrectly, leading to
 LaTeX errors (#956).
+* `repeat_header()` sometimes left a stray asterisk
+at the end of a table (#952).
+* `column_spec()` could fail to apply changes when an earlier column contained special characters (#958).
 
 
 New Features:

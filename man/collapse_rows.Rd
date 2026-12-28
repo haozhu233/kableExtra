@@ -27,7 +27,8 @@ need to be collapsed.}
 \item{valign}{Select from "top", "middle" (default), "bottom". The reason why
 "top" is not default is that the multirow package on CRAN win-builder is
 not up to date.
-Only used when \code{row_group_label_position} is \code{identity}.}
+Only used when \code{row_group_label_position} is \code{identity}.
+See the section on wrapped cells for limitations in LaTeX.}
 
 \item{latex_hline}{Option controlling the behavior of adding hlines to table.
 Choose from \code{full}, \code{major}, \code{none}, \code{custom} and \code{linespace}.}
@@ -68,6 +69,21 @@ it analyzes existing columns, finds out rows that can be grouped together,
 and make them multirow cells. Note that if you want to use \code{column_spec} to
 specify column styles, you should use \code{column_spec} before \code{collapse_rows}.
 }
+\section{Wrapped cells in LaTeX}{
+
+\code{valign} has three limitations if the cells of a LaTeX table wrap onto
+several lines, for example with \code{kable_styling(full_width = TRUE)} or with
+\code{width} in \code{\link[=column_spec]{column_spec()}}.
+\itemize{
+\item \code{middle} assumes that all rows have the same height. The label is not
+centered if the heights differ.
+\item \code{bottom} aligns the label with the first line of the last row. Set
+\code{latex_valign = "b"} in \code{\link[=column_spec]{column_spec()}} to align it with the last line.
+\item A \code{top} label can extend into the next rows. The background color of these
+rows can cover it.
+}
+}
+
 \examples{
 \dontrun{
 dt <- data.frame(a = c(1, 1, 2, 2), b = c("a", "a", "a", "b"))
