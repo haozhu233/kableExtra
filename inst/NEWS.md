@@ -39,6 +39,8 @@ LaTeX errors (#956).
 at the end of a table (#952).
 * `column_spec()` could fail to apply changes when an earlier column contained special characters (#958).
 
+* HTML footnotes span the table and stay left-aligned after
+  `pack_rows()`, including in Quarto output (#880).
 
 New Features:
 

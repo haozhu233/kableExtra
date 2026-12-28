@@ -289,8 +289,8 @@
       </tr>
       </tfoot>
       <tfoot>
-      <tr><td style="padding: 0; " colspan="100%"><span style="font-style: italic;">Note: </span></td></tr>
-      <tr><td style="padding: 0; " colspan="100%">
+      <tr><td style="padding: 0; text-align: left;" colspan="5"><span style="font-style: italic;">Note: </span></td></tr>
+      <tr><td style="padding: 0; text-align: left;" colspan="5">
       <sup></sup> Another footnote</td></tr>
       </tfoot>
       </table>
