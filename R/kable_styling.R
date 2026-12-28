@@ -429,8 +429,10 @@ styling_latex_striped <- function(x, table_info, color, stripe_index) {
       # Issue #613
       max(1, table_info$nrow - table_info$position_offset),
       2)
+  } else if (!is.numeric(stripe_index)) {
+    stop("row must be numeric. ")
   }
-  row_spec(x, stripe_index, background = color)
+  row_spec_latex(x, stripe_index, background = color, preserve_background = TRUE)
 }
 
 styling_latex_hold_position <- function(x) {

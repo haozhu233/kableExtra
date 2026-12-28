@@ -64,6 +64,27 @@ test_that("issue #582: RMD kable styling repeates rows when rendering striped ta
 })
 
 
+test_that("LaTeX striping keeps explicit cell backgrounds", {
+    df <- data.frame(
+        id = c("first", "second", "third"),
+        value = cell_spec(
+            1:3, format = "latex", background = c("red", "red", "#00AA00")
+        )
+    )
+    table <- kbl(df, format = "latex", escape = FALSE)
+    striped <- kable_styling(table, latex_options = "striped")
+
+    expect_match(striped, "\\cellcolor{gray!10}{first} & \\cellcolor{red}{1}",
+                 fixed = TRUE)
+    expect_match(striped, "\nsecond & \\cellcolor{red}{2}", fixed = TRUE)
+    expect_match(striped, "\\cellcolor{gray!10}{third} & \\cellcolor[HTML]{00AA00}{3}",
+                 fixed = TRUE)
+
+    overridden <- row_spec(table, 1, background = "blue")
+    expect_match(overridden, "\\cellcolor{blue}{first} & \\cellcolor{blue}{1}",
+                 fixed = TRUE)
+})
+
 test_that("LaTeX: match the whole row when the last cell is empty", {
     df <- data.frame(x = c("a", "b", "b", "c"), y = c("", "extra", "", ""))
 
