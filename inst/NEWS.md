@@ -1,4 +1,4 @@
-kableExtra 1.4.1.18
+kableExtra 1.4.1.19
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -33,6 +33,8 @@ fail in LaTeX tables (#951).
 * LaTeX code containing whitespace in data could 
 sometimes be modified incorrectly, leading to
 LaTeX errors (#956).
+* `repeat_header()` sometimes left a stray asterisk
+at the end of a table (#952).
 
 
 New Features:
