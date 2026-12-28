@@ -22,7 +22,6 @@ magic_mirror <- function(kable_input){
     # same object, it will nest a table within a table. Make sure this does not
     # happen.
     if (kable_format == "latex") {
-      table_info <- magic_mirror_latex(kable_input)
       if (table_info$table_env && !out$table_env) {
         out$table_env <- table_info$table_env
       }

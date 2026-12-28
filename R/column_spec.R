@@ -137,7 +137,8 @@ column_spec_html <- function(kable_input, column, width,
     return(kable_input)
 
   group_header_rows <- attr(kable_input, "group_header_rows")
-  all_contents_rows <- seq(1, length(xml_children(kable_tbody)))
+  body_rows <- xml_children(kable_tbody)
+  all_contents_rows <- seq(1, length(body_rows))
 
   if (!is.null(group_header_rows)) {
     all_contents_rows <- all_contents_rows[!all_contents_rows %in%
@@ -209,7 +210,7 @@ column_spec_html <- function(kable_input, column, width,
   for (i in seq(length(all_contents_rows))) {
     for (j in column) {
       io <- i + off
-      target_cell <- xml_child(xml_child(kable_tbody, all_contents_rows[i]), j)
+      target_cell <- xml_child(body_rows[[all_contents_rows[i]]], j)
       column_spec_html_cell(
         target_cell, width, width_min, width_max,
         bold[io], italic[io], monospace[io], underline[io], strikeout[io],
@@ -432,6 +433,8 @@ column_spec_latex <- function(kable_input, column, width,
       strikeout[i], color[i], background[i], link[i], image[i]
       # font_size, angle
       )
+    # Skip unchanged rows, as each sub() goes through the whole table
+    if (identical(new_row, target_row)) next
     temp_sub <- ifelse(i == 1 & (table_info$tabular == "longtable" |
                                    !is.null(table_info$repeat_header_latex)),
                        gsub, sub)

@@ -43,7 +43,8 @@ remove_column_html <- function (kable_input, columns) {
     kable_thead <- xml_tpart(kable_xml, "thead")
 
     group_header_rows <- attr(kable_input, "group_header_rows")
-    all_contents_rows <- seq(1, length(xml_children(kable_tbody)))
+    body_rows <- xml_children(kable_tbody)
+    all_contents_rows <- seq(1, length(body_rows))
 
     if (!is.null(group_header_rows)) {
         warning("It's recommended to use remove_column after add_header_above.",
@@ -82,14 +83,14 @@ remove_column_html <- function (kable_input, columns) {
                     pos_adj <- sum(collapse_matrix[i, prior_col] == 0)
                 }
                 target_cell <- xml2::xml_child(
-                    xml2::xml_child(kable_tbody, i),
+                    body_rows[[i]],
                     columns[1] - pos_adj)
                 xml2::xml_remove(target_cell)
             }
         } else {
             for (i in all_contents_rows) {
                 target_cell <- xml2::xml_child(
-                    xml2::xml_child(kable_tbody, i),
+                    body_rows[[i]],
                     columns[1])
                 xml2::xml_remove(target_cell)
             }
