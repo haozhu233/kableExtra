@@ -250,6 +250,86 @@ latex_pkg_list <- function(xelatex = FALSE) {
   ))
 }
 
+# Find the character index in a regex_escape(..., TRUE) LaTeX row where a
+# \vphantom{} disambiguator can be inserted at the start of the last cell
+# without splitting commands that take arguments (such as \kern 1em) or
+# preceding \multicolumn (which must start the cell).
+vphantom_insert_pos <- function(dup_row) {
+  chars <- strsplit(dup_row, "", fixed = TRUE)[[1]]
+  n <- length(chars)
+  last_amp <- 0L
+  k <- 1L
+  while (k <= n) {
+    if (chars[k] == "\\") {
+      if (k + 3L <= n && chars[k + 1L] == "\\" &&
+          chars[k + 2L] == "\\" && chars[k + 3L] == "\\") {
+        # Two literal LaTeX backslashes (e.g. \\& is a line break before &).
+        k <- k + 4L
+      } else if (k + 2L <= n && chars[k + 1L] == "\\" && chars[k + 2L] == "&") {
+        # Escaped literal \& inside a cell.
+        k <- k + 3L
+      } else {
+        k <- k + 2L
+      }
+    } else if (chars[k] == "&") {
+      last_amp <- k
+      k <- k + 1L
+    } else {
+      k <- k + 1L
+    }
+  }
+
+  insert_at <- last_amp + 1L
+  while (insert_at <= n && chars[insert_at] %in% c(" ", "\t")) {
+    insert_at <- insert_at + 1L
+  }
+
+  # Keep \multicolumn at the start of the cell to avoid "Misplaced \omit".
+  if (startsWith(substr(dup_row, insert_at, n), "\\\\multicolumn\\{")) {
+    mc <- insert_at + nchar("\\\\multicolumn")
+    skip_ws <- function(pos) {
+      while (pos <= n && chars[pos] %in% c(" ", "\t")) pos <- pos + 1L
+      pos
+    }
+    skip_brace_group <- function(pos) {
+      pos <- skip_ws(pos)
+      if (pos + 1L > n || chars[pos] != "\\" || chars[pos + 1L] != "{") {
+        return(NA_integer_)
+      }
+      depth <- 1L
+      pos <- pos + 2L
+      while (pos <= n && depth > 0L) {
+        if (chars[pos] == "\\") {
+          if (pos + 3L <= n && chars[pos + 1L] == "\\" &&
+              chars[pos + 2L] == "\\" &&
+              chars[pos + 3L] %in% c("\\", "{", "}")) {
+            pos <- pos + 4L
+          } else if (pos + 1L <= n && chars[pos + 1L] == "{") {
+            depth <- depth + 1L
+            pos <- pos + 2L
+          } else if (pos + 1L <= n && chars[pos + 1L] == "}") {
+            depth <- depth - 1L
+            pos <- pos + 2L
+          } else {
+            pos <- pos + 2L
+          }
+        } else {
+          pos <- pos + 1L
+        }
+      }
+      if (depth == 0L) pos else NA_integer_
+    }
+    mc <- skip_brace_group(mc)
+    if (!is.na(mc)) mc <- skip_brace_group(mc)
+    if (!is.na(mc)) mc <- skip_ws(mc)
+    if (!is.na(mc) && mc + 1L <= n &&
+        chars[mc] == "\\" && chars[mc + 1L] == "{") {
+      insert_at <- skip_ws(mc + 2L)
+    }
+  }
+  insert_at
+}
+
 # Fix duplicated rows in LaTeX tables
 fix_duplicated_rows_latex <- function(kable_input, table_info) {
   # Since sub/string_replace start from beginning, we count unique value from
@@ -260,10 +340,12 @@ fix_duplicated_rows_latex <- function(kable_input, table_info) {
   for (i in which(dup_index != 1)) {
     dup_row <- table_info$contents[i]
     empty_times <- dup_index[i] - 1
-    # insert empty_times before last non whitespace characters
-    new_row <- str_replace(
-      dup_row, "(?<=\\s)([\\S]+[\\s]*)$",
-      paste0("\\\\\\\\vphantom\\\\{", empty_times, "\\\\} \\1"))
+    insert_at <- vphantom_insert_pos(dup_row)
+    new_row <- paste0(
+      substr(dup_row, 1L, insert_at - 1L),
+      "\\\\vphantom\\{", empty_times, "\\} ",
+      substr(dup_row, insert_at, nchar(dup_row))
+    )
     suffix_regexp <- if (grepl("[^ \\t]", dup_row, perl = TRUE)) {
       latex_row_suffix_regexp
     } else {

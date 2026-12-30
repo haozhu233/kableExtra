@@ -259,7 +259,10 @@ group_rows_html <- function(kable_input, group_label, start_row, end_row,
   group_header_row <- read_xml(
     group_header_row_text, options = "COMPACT", as_html = TRUE
   )
-  xml_add_sibling(starting_node, group_header_row, .where = "before")
+  # The parser wraps the row in <html><body>. Only add what is inside.
+  for (row in xml2::xml_contents(xml_child(group_header_row))) {
+    xml_add_sibling(starting_node, row, .where = "before")
+  }
 
   # add indentations to items
   out <- as_kable_xml(body_node)
