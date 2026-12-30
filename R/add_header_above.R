@@ -346,9 +346,16 @@ pdfTable_add_header_above <- function(kable_input, header, bold, italic,
   } else {
     new_header <- new_header_split[1]
   }
-  out <- str_replace(solve_enc(kable_input),
-                     hline_type,
-                     paste0("\\1\n", new_header))
+  replacement <- paste0("\\1\n", new_header)
+  out <- str_replace(solve_enc(kable_input), hline_type, replacement)
+  if (isTRUE(table_info$repeat_header_latex)) {
+    repeated_header <- regexpr(
+      "(?ms)^\\\\endfirsthead\\n.*?^\\\\endhead$", out, perl = TRUE
+    )
+    regmatches(out, repeated_header) <- str_replace(
+      regmatches(out, repeated_header), hline_type, replacement
+    )
+  }
 
   # new_header_row <- latex_contents_escape(new_header_split[1])
   if (is.null(table_info$new_header_row)) {

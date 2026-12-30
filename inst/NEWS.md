@@ -1,4 +1,4 @@
-kableExtra 1.4.1.11
+kableExtra 1.4.1.22
 --------------------------------------------------------------------------------
 
 Bug Fixes:
@@ -12,15 +12,34 @@ together properly (#921).
 * `column_spec()` produced invalid LaTeX when the default
 decimal separator was a comma (#925).
 * `pack_rows()` now accepts named HTML entities such as `&alpha;` in
-unescaped HTML group labels (#814).
+unescaped HTML group labels (#814, #959).
 * `row_spec()` sometimes falsely recognized row terminators (#924).
 * The experimental function `kableExtra:::md_table_to_kable()`
 did not escape all backslashes (#931).
 * `text_spec()` did not handle `escape` properly.  It has 
 been changed to be a simple duplicate of `cell_spec()` (#935).
+* `cell_spec()` now aligns HTML content across the table cell (#716).
 * `column_spec()` did not handle ampersands in HTML queries
 properly (#934).
+* `collapse_rows()` can stack one selected grouping column in
+LaTeX tables (#293).
+* `column_spec()` did not handle vertical separators
+properly (#950).
 * `footnote()` did not handle multiple notes properly (#939).
+* `kbl()` now uses the knitr `tab.cap` chunk option when `caption` is omitted (#849).
+* `add_header_above()` adds grouped headers to continuation pages when
+  called after `kable_styling(latex_options = "repeat_header")` (#868).
+* `column_spec(width = x)` caused `\makecell{...}` to 
+fail in LaTeX tables (#951).
+* Handling of wrapped text in tables with
+`collapse_rows()` was inconsistent (#955).
+* LaTeX code containing whitespace in data could 
+sometimes be modified incorrectly, leading to
+LaTeX errors (#956).
+* `repeat_header()` sometimes left a stray asterisk
+at the end of a table (#952).
+* `column_spec()` could fail to apply changes when an earlier column contained special characters (#958).
+
 
 New Features:
 

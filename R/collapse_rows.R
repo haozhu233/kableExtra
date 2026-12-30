@@ -13,6 +13,7 @@
 #' "top" is not default is that the multirow package on CRAN win-builder is
 #' not up to date.
 #' Only used when `row_group_label_position` is `identity`.
+#' See the section on wrapped cells for limitations in LaTeX.
 #' @param latex_hline Option controlling the behavior of adding hlines to table.
 #' Choose from `full`, `major`, `none`, `custom` and `linespace`.
 #' @param custom_latex_hline Numeric column positions whose collapsed rows will
@@ -20,7 +21,8 @@
 #' @param row_group_label_position Option controlling positions of row group
 #' labels. Choose from `identity`, `stack`, or `first` -- the latter behaves
 #' like `identity` when `valign` is `top` but without using the multirow
-#' package.
+#' package. With `stack`, one selected column supplies group headings if
+#' the table has other columns. One-column tables keep their labels inline.
 #' @param row_group_label_fonts A list of arguments that can be supplied to
 #' group_rows function to format the row group label when
 #' `row_group_label_position` is `stack`.
@@ -36,6 +38,18 @@
 #' displayed incorrectly around pagebreak. This option forces groups to cut
 #' before the end of a page. If you have a group that is longer than 1 page,
 #' you need to turn off this option.
+#'
+#' @section Wrapped cells in LaTeX:
+#' `valign` has three limitations if the cells of a LaTeX table wrap onto
+#' several lines, for example with `kable_styling(full_width = TRUE)` or with
+#' `width` in [column_spec()].
+#'
+#' * `middle` assumes that all rows have the same height. The label is not
+#'   centered if the heights differ.
+#' * `bottom` aligns the label with the first line of the last row. Set
+#'   `latex_valign = "b"` in [column_spec()] to align it with the last line.
+#' * A `top` label can extend into the next rows. The background color of these
+#'   rows can cover it.
 #'
 #' @examples
 #' \dontrun{
@@ -186,6 +200,10 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
   if (is.null(columns)) {
     columns <- seq(1, table_info$ncol)
   }
+  if (row_group_label_position == "stack") {
+    single_stack <- length(columns) == 1L && table_info$ncol > 1L
+    stacked_columns <- if (single_stack) columns else head(columns, -1L)
+  }
 
   contents <- table_info$contents
   kable_dt <- kable_dt_latex(contents, col_names)
@@ -203,7 +221,8 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
       "\\*", table_info$column_width[paste0("column_", columns[j])])
     for (i in seq(1:nrow(collapse_matrix))) {
       if(row_group_label_position == 'stack'){
-        if(columns[j] < ncol(collapse_matrix) || collapse_matrix_rev[i, j] == 0){
+        if (single_stack || columns[j] < ncol(collapse_matrix) ||
+            collapse_matrix_rev[i, j] == 0) {
           new_kable_dt[i, columns[j]] <- ''
         }
       } else if(row_group_label_position == 'first'){
@@ -211,20 +230,21 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
           new_kable_dt[i, columns[j]] <- ''
         }
       } else {
-        # We need to account for the cmidrules that
-        # are to the right of this column
+        span <- if (valign == "\\[t\\]") {
+          collapse_matrix_rev[i, j]
+        } else {
+          collapse_matrix[i, j]
+        }
+        # Account for cmidrules to the right of this column when shifting up.
         num_rows <- collapse_matrix[i, j]
         num_cols <- ncol(collapse_matrix) - j
-        if (all(num_rows > 0, num_cols > 0, valign != "\\[b\\]", latex_hline != "none")) {
-          vmove <- sum(rowSums(collapse_matrix[i - seq_len(num_rows-1), j + seq_len(num_cols), drop = FALSE]) > 0)
-          if(valign == "") {
-            vmove <- 0.5 * vmove
-          }
+        if (all(num_rows > 0, num_cols > 0, valign == "", latex_hline != "none")) {
+          vmove <- 0.5 * sum(rowSums(collapse_matrix[i - seq_len(num_rows - 1), j + seq_len(num_cols), drop = FALSE]) > 0)
         } else {
           vmove <- 0
         }
         new_kable_dt[i, columns[j]] <- collapse_new_dt_item(
-          x = kable_dt[i, columns[j]], span = collapse_matrix[i, j], width = column_width,
+          x = kable_dt[i, columns[j]], span = span, width = column_width,
           align = column_align, valign = valign,
           vmove = vmove, latex_hline = latex_hline
         )
@@ -252,7 +272,7 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
   }
   if(latex_hline == 'custom' & is.null(custom_latex_hline)){
     if(row_group_label_position == 'stack'){
-      custom_latex_hline = 1:2
+      custom_latex_hline <- head(seq_len(table_info$ncol), 2L)
     } else {
       custom_latex_hline = 1
     }
@@ -317,7 +337,7 @@ collapse_rows_latex <- function(kable_input, columns, latex_hline, valign,
   out <- finalize_latex(out, kable_attrs, table_info)
 
   if(row_group_label_position == 'stack'){
-    group_row_index_list <- collapse_rows_index(kable_dt, head(columns, -1))
+    group_row_index_list <- collapse_rows_index(kable_dt, stacked_columns)
     out <- collapse_rows_latex_stack(out, group_row_index_list, row_group_label_fonts)
   }
   return(out)
@@ -334,18 +354,10 @@ collapse_new_dt_item <- function(x, span, width = NULL, align, valign,
                                  vmove = 0, latex_hline) {
   if (span == 0) return("")
   if (span == 1) return(x)
-  out <- paste0(
-    "\\\\multirow", valign, "\\{",
-    ifelse(
-      any(
-        valign != "\\[t\\]",
-        !latex_hline %in% c("none", "major", "linespace")
-      ),
-      -span,
-      -(span - 1)
-    ), "\\}\\{",
-    ifelse(is.null(width), "\\*", width),
-    "\\}",
+  # Only middle-aligned multirow cells shift up via vmove; top-aligned cells
+  # sit on the first row with positive span, and bottom-aligned cells sit on
+  # the last row without an upward offset.
+  vmove_str <- if (valign == "") {
     switch(
       latex_hline,
       "full" = paste0(
@@ -356,8 +368,18 @@ collapse_new_dt_item <- function(x, span, width = NULL, align, valign,
         "[", vmove,
         "\\\\dimexpr\\\\aboverulesep+\\\\belowrulesep+\\\\cmidrulewidth]"
       ),
-      paste0("[\\\\normalbaselineskip]")
-    ),
+      "[\\\\normalbaselineskip]"
+    )
+  } else {
+    ""
+  }
+  out <- paste0(
+    "\\\\multirow", valign, "\\{",
+    ifelse(valign == "\\[t\\]", span, -span),
+    "\\}\\{",
+    ifelse(is.null(width), "\\*", width),
+    "\\}",
+    vmove_str,
     "\\{",
     switch(align,
            "l" = "\\\\raggedright\\\\arraybackslash ",
@@ -424,7 +446,7 @@ collapse_rows_latex_stack <- function(kable_input, group_row_index_list,
   n_supplied_fonts = length(row_group_label_fonts)
   group_row_font_list <- list()
   out <- kable_input
-  for(i in 1:length(group_row_index_list)){
+  for (i in seq_along(group_row_index_list)) {
     if(i > n_default_fonts){
       group_row_args <- default_font_list[[n_default_fonts]]
     } else {

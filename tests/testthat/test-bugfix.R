@@ -1,3 +1,18 @@
+test_that("Issue #598: column widths preserve explicit LaTeX vertical rules", {
+  df <- data.frame(a = 1:3, b = 1:3, c = 1:3)
+  wide <- ">{\\raggedleft\\arraybackslash}p{3cm}"
+
+  tab <- knitr::kable(df, "latex", vline = "", caption = "rrr")
+  out <- column_spec(tab, 1:3, width = "3cm")
+  expect_match(out, "\\caption{rrr}", fixed = TRUE)
+  expect_match(out, paste0("{", strrep(wide, 3), "}"), fixed = TRUE)
+
+  tab <- knitr::kable(df, "latex", booktabs = TRUE, vline = "||")
+  out <- column_spec(tab, 1, width = "3cm")
+  out <- column_spec(out, 3, width = "3cm")
+  expect_match(out, paste0("{", wide, "||r||", wide, "}"), fixed = TRUE)
+})
+
 test_that("Issue #887: multiple escapes", {
   expect_snapshot(
     kbl(x = head(mtcars), format = "latex") %>%
@@ -25,6 +40,48 @@ test_that("Issue #861:  pack_rows with tabularx", {
   )
 }
 )
+
+test_that("Issue #849: kbl uses tab.cap when caption is omitted", {
+  knit_table <- function(code, tab_cap = "'Chunk caption'") {
+    knitr::knit(
+      text = c(
+        paste0("```{r table-cap, echo = FALSE, results = 'asis', tab.cap = ", tab_cap, "}"),
+        code,
+        "```"
+      ),
+      envir = new.env(),
+      quiet = TRUE
+    )
+  }
+
+  html <- knit_table("kableExtra::kbl(data.frame(x = 1), format = 'html')")
+  expect_match(html, "<caption>Chunk caption</caption>", fixed = TRUE)
+
+  latex <- knit_table("kableExtra::kbl(data.frame(x = 1), format = 'latex')")
+  expect_match(latex, "\\caption{\\label{tab:table-cap}Chunk caption}", fixed = TRUE)
+
+  grouped <- knit_table(
+    "kableExtra::kbl(list(data.frame(x = 1), data.frame(y = 2)), format = 'latex')"
+  )
+  floats <- regmatches(grouped, gregexpr("\\begin{table}", grouped, fixed = TRUE))
+  expect_length(floats[[1]], 1L)
+  expect_match(grouped, "\\caption{\\label{tab:table-cap}Chunk caption}", fixed = TRUE)
+
+  no_caption <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'latex')", tab_cap = "NA"
+  )
+  expect_false(any(grepl("\\begin{table}", no_caption, fixed = TRUE)))
+
+  explicit <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'html', caption = 'Explicit')"
+  )
+  expect_match(explicit, "<caption>Explicit</caption>", fixed = TRUE)
+
+  suppressed <- knit_table(
+    "kableExtra::kbl(data.frame(x = 1), format = 'html', caption = NULL)"
+  )
+  expect_false(any(grepl("<caption>", suppressed, fixed = TRUE)))
+})
 
 test_that("Issue #836:  latex allowed in add_header_above", {
   expect_snapshot(
@@ -225,4 +282,89 @@ test_that("Issue #637: repeated threeparttable footnotes share their environment
     expect_identical(as.character(second), expected)
     expect_identical(attr(second, "kable_meta"), attr(first, "kable_meta"))
   }
+})
+
+test_that("Issue #564: duplicate-row vphantom stays at the start of the last cell", {
+  toydata <- data.frame(
+    Var1 = c(1, 2, 2, 3),
+    Var2 = c("Hello", "\\kern 1em", "\\kern 1em", "\\kern 1em")
+  )
+  out <- kbl(toydata, align = "lc", caption = "Test", escape = FALSE,
+             booktabs = TRUE, longtable = TRUE, format = "latex") |>
+    column_spec(1, latex_column_spec = "p{8em}")
+  expect_match(out, "\n2 & \\vphantom{1} \\kern 1em\\\\\n", fixed = TRUE)
+  expect_match(out, "\n2 & \\kern 1em\\\\\n", fixed = TRUE)
+  expect_false(grepl("\\kern \\vphantom", out, fixed = TRUE))
+
+  df_multi <- data.frame(
+    x = c(1, 1, 1),
+    y = c("a \\kern 1em", "a \\kern 1em", "a \\kern 1em")
+  )
+  out_multi <- kbl(df_multi, escape = FALSE, booktabs = TRUE, format = "latex") |>
+    row_spec(3, bold = TRUE)
+  expect_match(out_multi, "\n1 & \\vphantom{2} a \\kern 1em\\\\\n", fixed = TRUE)
+  expect_match(out_multi, "\n1 & \\vphantom{1} a \\kern 1em\\\\\n", fixed = TRUE)
+  expect_match(out_multi, "\n\\textbf{1} & \\textbf{a \\kern 1em}\\\\\n", fixed = TRUE)
+
+  df_amp <- data.frame(x = c("a", "a"), y = c("1 \\& 2", "1 \\& 2"))
+  out_amp <- kbl(df_amp, escape = FALSE, format = "latex") |>
+    row_spec(2, bold = TRUE)
+  expect_match(out_amp, "\na & \\vphantom{1} 1 \\& 2\\\\\n", fixed = TRUE)
+
+  df_one <- data.frame(x = c("\\kern 1em", "\\kern 1em"))
+  out_one <- kbl(df_one, escape = FALSE, format = "latex") |>
+    row_spec(2, bold = TRUE)
+  expect_match(out_one, "\n\\vphantom{1} \\kern 1em\\\\\n", fixed = TRUE)
+  expect_match(out_one, "\n\\textbf{\\kern 1em}\\\\\n", fixed = TRUE)
+
+  df_one_word <- data.frame(x = c("same", "same"))
+  out_one_word <- kbl(df_one_word, format = "latex") |>
+    row_spec(2, bold = TRUE)
+  expect_match(out_one_word, "\n\\vphantom{1} same\\\\\n", fixed = TRUE)
+  expect_match(out_one_word, "\n\\textbf{same}\\\\\n", fixed = TRUE)
+
+  df_empty_last <- data.frame(x = c("b", "b"), y = c("", ""))
+  out_empty_last <- kbl(df_empty_last, format = "latex") |>
+    row_spec(2, bold = TRUE)
+  expect_match(out_empty_last, "\nb & \\vphantom{1} \\\\\n", fixed = TRUE)
+  expect_match(out_empty_last, "\n\\textbf{b} & \\textbf{}\\\\\n", fixed = TRUE)
+
+  mc_tex <- paste(
+    "\\begin{tabular}{ll}",
+    "\\hline",
+    "x & y\\\\",
+    "\\hline",
+    "a & \\multicolumn{1}{>{\\centering\\arraybackslash}p{2cm}}{\\kern 1em}\\\\",
+    "a & \\multicolumn{1}{>{\\centering\\arraybackslash}p{2cm}}{\\kern 1em}\\\\",
+    "\\hline",
+    "\\end{tabular}",
+    sep = "\n"
+  )
+  mc_out <- structure(mc_tex, format = "latex", class = "knitr_kable") |>
+    column_spec(1, latex_column_spec = "p{8em}")
+  expect_match(
+    mc_out,
+    "\na & \\multicolumn{1}{>{\\centering\\arraybackslash}p{2cm}}{\\vphantom{1} \\kern 1em}\\\\\n",
+    fixed = TRUE
+  )
+  expect_match(
+    mc_out,
+    "\na & \\multicolumn{1}{>{\\centering\\arraybackslash}p{2cm}}{\\kern 1em}\\\\\n",
+    fixed = TRUE
+  )
+
+  lb_tex <- paste(
+    "\\begin{tabular}{ll}",
+    "\\hline",
+    "x & y\\\\",
+    "\\hline",
+    "a\\\\& \\kern 1em\\\\",
+    "a\\\\& \\kern 1em\\\\",
+    "\\hline",
+    "\\end{tabular}",
+    sep = "\n"
+  )
+  lb_out <- structure(lb_tex, format = "latex", class = "knitr_kable") |>
+    column_spec(1, latex_column_spec = "p{8em}")
+  expect_match(lb_out, "\na\\\\& \\vphantom{1} \\kern 1em\\\\\n", fixed = TRUE)
 })
