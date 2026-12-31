@@ -368,3 +368,38 @@ test_that("Issue #564: duplicate-row vphantom stays at the start of the last cel
     column_spec(1, latex_column_spec = "p{8em}")
   expect_match(lb_out, "\na\\\\& \\vphantom{1} \\kern 1em\\\\\n", fixed = TRUE)
 })
+
+test_that("LaTeX pack_rows and indentation match whole rows", {
+  table <- kbl(data.frame(a = c("Fred", ""), b = 1, c = 4),
+               format = "latex", booktabs = TRUE)
+  packed <- pack_rows(table, index = c(First = 1, Second = 1))
+  expect_match(
+    as.character(packed),
+    paste0(
+      "\\hspace{1em}Fred & 1 & 4\\\\\n",
+      "\\addlinespace[0.3em]\n",
+      "\\multicolumn{3}{l}{\\textbf{Second}}\\\\\n",
+      "\\hspace{1em} & 1 & 4\\\\\n"
+    ),
+    fixed = TRUE
+  )
+
+  indented <- add_indent(table, 2)
+  expect_match(
+    as.character(indented),
+    "Fred & 1 & 4\\\\\n\\hspace{1em} & 1 & 4\\\\\n",
+    fixed = TRUE
+  )
+
+  table <- kbl(data.frame(a = c("Asian", "n"), b = 0), format = "latex")
+  packed <- pack_rows(table, "Group", 2, 2)
+  expect_match(
+    as.character(packed),
+    paste0(
+      "Asian & 0\\\\\n\\hline\n",
+      "\\multicolumn{2}{l}{\\textbf{Group}}\\\\\n\\hline\n",
+      "\\hspace{1em}n & 0\\\\\n"
+    ),
+    fixed = TRUE
+  )
+})

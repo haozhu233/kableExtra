@@ -43,6 +43,8 @@ at the end of a table (#952).
 New Features:
 
 * Added `latex_keep_linesep` argument to `pack_rows()` (#937).
+* LaTeX `pack_rows()` and `add_indent()` now target whole rows when
+an earlier row ends with the same text (#654, #703).
 
 
 
